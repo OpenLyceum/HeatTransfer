@@ -12,7 +12,7 @@ import { LAYER_CONTROL_PANEL_SETTINGS } from "../../HeatTransferConstants.js";
  * blur it by mixing a simulation setting into this group.
  */
 
-import type { BooleanProperty } from "scenerystack/axon";
+import { type BooleanProperty, PatternStringProperty } from "scenerystack/axon";
 import { Text, VBox } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { Checkbox } from "scenerystack/sun";
@@ -73,6 +73,15 @@ export class LayerControlPanel extends HeatTransferPanel {
           checkboxColorBackground: HeatTransferColors.panelBackgroundColorProperty,
           spacing: LAYER_CONTROL_PANEL_SETTINGS.CHECKBOXES_SPACING,
           accessibleName: source.label,
+          accessibleContextResponseChecked: new PatternStringProperty(a11y.responses.layerShownPatternStringProperty, {
+            layer: source.label,
+          }),
+          accessibleContextResponseUnchecked: new PatternStringProperty(
+            a11y.responses.layerHiddenPatternStringProperty,
+            {
+              layer: source.label,
+            },
+          ),
         },
       );
     });

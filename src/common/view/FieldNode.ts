@@ -27,6 +27,7 @@ import { FIELD_NODE_SETTINGS } from "../../HeatTransferConstants.js";
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
+import { StringUtils } from "scenerystack/phetcommon";
 import {
   Circle,
   DragListener,
@@ -37,10 +38,12 @@ import {
   Path,
   Rectangle,
 } from "scenerystack/scenery";
+import { Utterance } from "scenerystack/utterance-queue";
 import HeatTransferColors from "../../HeatTransferColors.js";
 import { FIELD_VIEW_SIZE } from "../../HeatTransferConstants.js";
 import HeatTransferNamespace from "../../HeatTransferNamespace.js";
-import type { FieldSimulationModel } from "../model/FieldSimulationModel.js";
+import { StringManager } from "../../i18n/StringManager.js";
+import { BrushMode, type FieldSimulationModel } from "../model/FieldSimulationModel.js";
 import HeatTransferHotkeyData from "./HeatTransferHotkeyData.js";
 
 /** Fraction of the field the keyboard cursor moves per arrow-key press. */
@@ -76,6 +79,9 @@ export class FieldNode extends Node {
     FIELD_NODE_SETTINGS.KEYBOARD_POSITION_X,
     FIELD_NODE_SETTINGS.KEYBOARD_POSITION_Y,
   );
+
+  /** Reused utterance for keyboard painting context responses. */
+  private readonly paintUtterance = new Utterance();
 
   public constructor(model: FieldSimulationModel, providedOptions: FieldNodeOptions) {
     super();
@@ -225,6 +231,20 @@ export class FieldNode extends Node {
   private handleKey(keysPressed: string): void {
     if (keysPressed === "space" || keysPressed === "enter") {
       this.model.paintAt(this.keyboardPosition.x, this.keyboardPosition.y);
+      const strings = StringManager.getInstance();
+      const responses = strings.getSharedA11yStrings().responses;
+      const mode = this.model.brushModeProperty.value;
+      if (mode === BrushMode.HEAT) {
+        this.paintUtterance.alert = responses.paintedHeatStringProperty.value;
+      } else if (mode === BrushMode.COOL) {
+        this.paintUtterance.alert = responses.paintedCoolStringProperty.value;
+      } else {
+        const materialName = strings.getMaterialNames()[`${this.model.paintMaterialIdProperty.value}StringProperty`];
+        this.paintUtterance.alert = StringUtils.fillIn(responses.paintedMaterialPatternStringProperty.value, {
+          material: materialName.value,
+        });
+      }
+      this.addAccessibleContextResponse(this.paintUtterance);
       return;
     }
 

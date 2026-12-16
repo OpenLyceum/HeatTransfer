@@ -118,6 +118,14 @@
         "crossSectionEnd": "Fin de la ligne de coupe",
         "clearField": "Ramène le champ de température à son état initial sans modifier les autres commandes",
         "fieldStatus": "État du moteur de champs"
+      },
+      "responses": {
+        "fieldCleared": "Champ de température réinitialisé à son état initial.",
+        "paintedHeat": "Champ chauffé au curseur de peinture.",
+        "paintedCool": "Champ refroidi au curseur de peinture.",
+        "paintedMaterialPattern": "Matériau {{material}} peint au curseur de peinture.",
+        "layerShownPattern": "Couche {{layer}} affichée.",
+        "layerHiddenPattern": "Couche {{layer}} masquée."
       }
     },
     "temperature": {

@@ -118,6 +118,14 @@
         "crossSectionEnd": "End of the cross-section line",
         "clearField": "Return the temperature field to its starting state without changing the other controls",
         "fieldStatus": "Field engine status"
+      },
+      "responses": {
+        "fieldCleared": "Temperature field reset to its starting state.",
+        "paintedHeat": "Heated the field at the paint cursor.",
+        "paintedCool": "Cooled the field at the paint cursor.",
+        "paintedMaterialPattern": "Painted {{material}} at the paint cursor.",
+        "layerShownPattern": "{{layer}} layer shown.",
+        "layerHiddenPattern": "{{layer}} layer hidden."
       }
     },
     "temperature": {

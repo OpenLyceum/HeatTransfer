@@ -118,6 +118,14 @@
         "crossSectionEnd": "Final de la línea de sección transversal",
         "clearField": "Devuelve el campo de temperatura a su estado inicial sin cambiar los demás controles",
         "fieldStatus": "Estado del motor de campos"
+      },
+      "responses": {
+        "fieldCleared": "Campo de temperatura restablecido a su estado inicial.",
+        "paintedHeat": "Campo calentado en el cursor de pintado.",
+        "paintedCool": "Campo enfriado en el cursor de pintado.",
+        "paintedMaterialPattern": "Se pintó {{material}} en el cursor de pintado.",
+        "layerShownPattern": "Capa {{layer}} mostrada.",
+        "layerHiddenPattern": "Capa {{layer}} oculta."
       }
     },
     "temperature": {

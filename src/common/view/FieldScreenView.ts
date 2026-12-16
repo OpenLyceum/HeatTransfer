@@ -216,6 +216,7 @@ export abstract class FieldScreenView extends ScreenView {
       baseColor: HeatTransferColors.controlSurfaceColorProperty,
       listener: () => {
         model.engine.resetField(model.config.initialCondition);
+        this.clearFieldButton.addAccessibleContextResponse(a11y.responses.fieldClearedStringProperty);
       },
       accessibleName: controls.clearFieldStringProperty,
       accessibleHelpText: a11y.controls.clearFieldStringProperty,
