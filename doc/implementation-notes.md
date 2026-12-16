@@ -169,6 +169,12 @@ done by hand, in both the shaders and the kernels.
 resulting sizes so the `DataView` writes and the struct declarations cannot drift
 apart.
 
+**WebGPU typings and canvas context narrowing.** Ambient WebGPU types come from
+`@webgpu/types` (configured in `tsconfig.json` and `tsconfig.test.json`), replacing
+earlier hand-rolled declarations. `requestCanvasContext` in
+`src/common/field/gpu/WebGpuSupport.ts` narrows `canvas.getContext("webgpu")` at
+runtime with `instanceof GPUCanvasContext` rather than casting.
+
 ### Isotherms without contour tracing
 
 The field shader draws contours analytically:
@@ -261,7 +267,10 @@ enforces.
 
 `FieldSimulationModel` owns one engine and the reactive state that drives it. It
 never touches a texture, a shader, or a typed array — it hands the engine
-parameters and strokes and asks for samples.
+parameters and strokes and asks for samples. Readout Properties computed from the
+engine — including `probeTemperatureProperty` and `crossSectionSamplesProperty` —
+are exposed as `TReadOnlyProperty` backed by private writable Properties so views
+can only observe them.
 
 Each screen composes it (composition, not inheritance) and adds nothing but a
 configuration:
@@ -322,8 +331,11 @@ documents it in the keyboard-help dialog.
 ## Object lifetime
 
 Screen models and screen views (including the screen-summary content) are created once and live as
-long as the sim, so their links and derived Properties are never unlinked and those classes have no
-`dispose()`. The memory-leak suite covers the five models' `dispose()`.
+long as the sim, so their links and derived Properties are never unlinked and screen views have no
+`dispose()`. `FieldSimulationModel` and all five screen models implement `dispose()` (releasing the
+owned `FieldEngine`), and `tests/memory-leak.test.ts` covers `CpuFieldEngine`,
+`FieldSimulationModel`, and all five screen models (`TemperatureModel`, `ConductionModel`,
+`ConvectionModel`, `HeatTransferModel`, `MaterialsModel`).
 
 ## Testing
 
@@ -333,13 +345,18 @@ reference implementation.
 
 | Suite | Covers |
 |---|---|
-| `kernels.test.ts` | energy conservation under each boundary condition, no overshoot at the stability limit, the direction of heat flow, harmonic-mean barriers, anisotropic flux, advective translation |
-| `SimulationDomain.test.ts` | resolution independence: the plate stays the same size as the grid refines |
-| `ColorMap.test.ts` | monotone ordering, WGSL generation matching the TS sampler |
-| `VelocityPresets.test.ts` | bounded magnitude, divergence-free flows |
-| `CpuFieldEngine.test.ts` | the `FieldEngine` interface end to end — written so it would pass unchanged against the GPU backend |
-| `FieldSimulationModel.test.ts` | Property wiring, reset, Péclet, CPU clamping |
-| `memory-leak.test.ts` | engines and models are collected after `dispose()` |
+| `tests/common/field/kernels.test.ts` | energy conservation under each boundary condition, no overshoot at the stability limit, the direction of heat flow, harmonic-mean barriers, anisotropic flux, advective translation |
+| `tests/common/field/SimulationDomain.test.ts` | resolution independence: the plate stays the same size as the grid refines |
+| `tests/common/field/ColorMap.test.ts` | monotone ordering, WGSL generation matching the TS sampler |
+| `tests/common/field/VelocityPresets.test.ts` | bounded magnitude, divergence-free flows |
+| `tests/common/field/CpuFieldEngine.test.ts` | the `FieldEngine` interface end to end — written so it would pass unchanged against the GPU backend |
+| `tests/common/model/FieldSimulationModel.test.ts` | Property wiring, reset, Péclet, CPU clamping |
+| `tests/memory-leak.test.ts` | engines and models are collected after `dispose()` |
+
+Node >= 26 is required (`devEngines`). Fleet checks also cover Playwright fuzz
+(`npm run test:fuzz`), headless and browser memory soaks (`npm run test:soak`),
+dependency boundaries (`npm run check:architecture`, `npm run test:architecture`),
+and unused-code checks (`npm run check:unused`).
 
 Two tests are worth calling out as things that caught real bugs:
 
