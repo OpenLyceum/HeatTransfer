@@ -65,7 +65,6 @@
     "grid": "{{width}} × {{height}} cellules",
     "backendWebgpu": "WebGPU",
     "backendCpu": "CPU (secours)",
-    "range": "de {{min}} à {{max}} °C",
     "conductionDominates": "La conduction domine",
     "flowDominates": "L'écoulement domine",
     "comparable": "Comparables",
@@ -75,7 +74,6 @@
     "title": "Le long de la coupe",
     "distanceAxis": "Distance (mm)",
     "temperatureAxis": "T (°C)",
-    "fluxAxis": "q (kW/m²)",
     "showFlux": "Afficher le flux"
   },
   "legend": {
@@ -104,7 +102,6 @@
       "controls": {
         "field": "Champ de température",
         "fieldHelp": "Déplacez le curseur de peinture avec les touches fléchées, maintenez la touche majuscule pour des pas plus fins, puis appuyez sur espace ou entrée pour peindre.",
-        "fieldReadOnlyHelp": "Le champ de température. Utilisez les commandes pour changer ce qui est affiché.",
         "brushMode": "Ce que dépose le pinceau",
         "brushSize": "Taille du pinceau",
         "material": "Matériau de la plaque",
@@ -152,9 +149,7 @@
         "interactionHint": "Peignez un point chaud dans l'écoulement et observez-le être emporté en même temps qu'il s'étale."
       },
       "currentDetails": "La plaque va de {{min}} à {{max}} degrés Celsius.",
-      "controls": {
-        "flowPreset": "Choisit la forme du champ de vitesse"
-      }
+      "controls": {}
     },
     "combined": {
       "screenSummary": {

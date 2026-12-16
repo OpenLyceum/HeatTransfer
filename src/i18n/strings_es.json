@@ -65,7 +65,6 @@
     "grid": "{{width}} × {{height}} celdas",
     "backendWebgpu": "WebGPU",
     "backendCpu": "CPU (alternativa)",
-    "range": "de {{min}} a {{max}} °C",
     "conductionDominates": "Domina la conducción",
     "flowDominates": "Domina el flujo",
     "comparable": "Comparables",
@@ -75,7 +74,6 @@
     "title": "A lo largo de la sección",
     "distanceAxis": "Distancia (mm)",
     "temperatureAxis": "T (°C)",
-    "fluxAxis": "q (kW/m²)",
     "showFlux": "Mostrar flujo"
   },
   "legend": {
@@ -104,7 +102,6 @@
       "controls": {
         "field": "Campo de temperatura",
         "fieldHelp": "Mueve el cursor de pintado con las teclas de flecha, mantén mayúsculas para pasos más finos y pulsa espacio o intro para pintar.",
-        "fieldReadOnlyHelp": "El campo de temperatura. Usa los controles para cambiar lo que se muestra.",
         "brushMode": "Lo que deposita el pincel",
         "brushSize": "Tamaño del pincel",
         "material": "Material de la placa",
@@ -152,9 +149,7 @@
         "interactionHint": "Pinta un punto caliente dentro del flujo y observa cómo es arrastrado además de extenderse."
       },
       "currentDetails": "La placa va de {{min}} a {{max}} grados Celsius.",
-      "controls": {
-        "flowPreset": "Elige la forma del campo de velocidad"
-      }
+      "controls": {}
     },
     "combined": {
       "screenSummary": {

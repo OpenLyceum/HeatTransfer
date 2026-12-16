@@ -65,7 +65,6 @@
     "grid": "{{width}} × {{height}} cells",
     "backendWebgpu": "WebGPU",
     "backendCpu": "CPU fallback",
-    "range": "{{min}} to {{max}} °C",
     "conductionDominates": "Conduction dominates",
     "flowDominates": "Flow dominates",
     "comparable": "Comparable",
@@ -75,7 +74,6 @@
     "title": "Along the cross-section",
     "distanceAxis": "Distance (mm)",
     "temperatureAxis": "T (°C)",
-    "fluxAxis": "q (kW/m²)",
     "showFlux": "Show flux"
   },
   "legend": {
@@ -104,7 +102,6 @@
       "controls": {
         "field": "Temperature field",
         "fieldHelp": "Move the paint cursor with the arrow keys, hold shift for finer steps, then press space or enter to paint.",
-        "fieldReadOnlyHelp": "The temperature field. Use the controls to change what is shown.",
         "brushMode": "What the brush deposits",
         "brushSize": "Brush size",
         "material": "Plate material",
@@ -152,9 +149,7 @@
         "interactionHint": "Paint a hot spot into the flow and watch it be carried along as well as spreading out."
       },
       "currentDetails": "The plate ranges from {{min}} to {{max}} degrees Celsius.",
-      "controls": {
-        "flowPreset": "Choose the shape of the velocity field"
-      }
+      "controls": {}
     },
     "combined": {
       "screenSummary": {
