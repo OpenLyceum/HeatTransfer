@@ -11,6 +11,7 @@ import {
   BasicActionsKeyboardHelpSection,
   MoveDraggableItemsKeyboardHelpSection,
   SliderControlsKeyboardHelpSection,
+  TimeControlsKeyboardHelpSection,
   TwoColumnKeyboardHelpContent,
 } from "scenerystack/scenery-phet";
 import { HeatBrushKeyboardHelpSection } from "../../common/view/HeatBrushKeyboardHelpSection.js";
@@ -23,7 +24,7 @@ export class TemperatureKeyboardHelpContent extends TwoColumnKeyboardHelpContent
         new MoveDraggableItemsKeyboardHelpSection(),
         new SliderControlsKeyboardHelpSection(),
       ],
-      [new BasicActionsKeyboardHelpSection({ withCheckboxContent: true })],
+      [new TimeControlsKeyboardHelpSection(), new BasicActionsKeyboardHelpSection({ withCheckboxContent: true })],
     );
   }
 }
