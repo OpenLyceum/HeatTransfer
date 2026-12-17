@@ -80,6 +80,9 @@ const PARTICLE_STRIDE: number = WEB_GPU_FIELD_ENGINE_SETTINGS.PARTICLE_STRIDE;
 /** Radius of a tracer particle in clip-space units. */
 const PARTICLE_CLIP_SIZE: number = WEB_GPU_FIELD_ENGINE_SETTINGS.PARTICLE_CLIP_SIZE;
 
+/**
+ * @memoryLeakRequires webgpu needs a real GPUDevice; createFieldEngine picks the CPU backend under test.
+ */
 export class WebGpuFieldEngine extends FieldEngineBase {
   public readonly backend: FieldBackendId = FieldBackend.WEBGPU;
 
