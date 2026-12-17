@@ -98,6 +98,12 @@ Full convention:
 
 ## Compliance carve-outs
 
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+
+## Design decisions
+
+Deliberate departures from fleet conventions, kept here to explain them. No Baton check reads this section; exemptions a check needs stay under Compliance carve-outs.
+
 - **No `src/common/TimeModel.ts`.** The template's composable timer does not fit:
   the engine's simulated time is set by the stability-limited step, not by
   accumulating `dt`, so `FieldSimulationModel` owns `isPlayingProperty` and
