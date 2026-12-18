@@ -55,6 +55,7 @@ export class CrossSectionToolNode extends Node {
         cursor: "pointer",
         tagName: "div",
         focusable: true,
+        focusHighlight: Shape.circle(0, 0, HANDLE_RADIUS + 5),
         accessibleName,
       });
 
