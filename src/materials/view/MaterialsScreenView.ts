@@ -44,7 +44,7 @@ export type MaterialsScreenViewOptions = Omit<
 export class MaterialsScreenView extends FieldScreenView {
   public constructor(model: MaterialsModel, providedOptions: MaterialsScreenViewOptions) {
     const strings = StringManager.getInstance();
-    const a11y = strings.getSharedA11yStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     super(model.field, {
       ...providedOptions,
@@ -53,8 +53,8 @@ export class MaterialsScreenView extends FieldScreenView {
       fieldAccessibleHelpText: a11y.controls.fieldHelpStringProperty,
     });
 
-    const controls = strings.getControls();
-    const materialNames = strings.getMaterialNames();
+    const controls = strings.getControlStrings();
+    const materialNames = strings.getMaterialStrings();
     const screenA11y = strings.getMaterialsA11yStrings();
 
     // ── Left column: what the brush paints ────────────────────────────────────
@@ -68,7 +68,7 @@ export class MaterialsScreenView extends FieldScreenView {
       a11y.controls.paintMaterialStringProperty,
     );
 
-    const anisotropyReadout = new PatternStringProperty(strings.getReadouts().ratioStringProperty, {
+    const anisotropyReadout = new PatternStringProperty(strings.getReadoutStrings().ratioStringProperty, {
       value: new DerivedProperty([model.field.anisotropyProperty], (ratio) =>
         ratio >= 1 ? `${toFixed(ratio, 2)} : 1` : `1 : ${toFixed(1 / ratio, 2)}`,
       ),

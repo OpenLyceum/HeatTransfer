@@ -28,7 +28,7 @@ export type TemperatureScreenViewOptions = Omit<
 export class TemperatureScreenView extends FieldScreenView {
   public constructor(model: TemperatureModel, providedOptions: TemperatureScreenViewOptions) {
     const strings = StringManager.getInstance();
-    const a11y = strings.getSharedA11yStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     super(model.field, {
       ...providedOptions,
@@ -37,7 +37,7 @@ export class TemperatureScreenView extends FieldScreenView {
       fieldAccessibleHelpText: a11y.controls.fieldHelpStringProperty,
     });
 
-    const controls = strings.getControls();
+    const controls = strings.getControlStrings();
     const screenA11y = strings.getTemperatureA11yStrings();
 
     // ── Brush ─────────────────────────────────────────────────────────────────

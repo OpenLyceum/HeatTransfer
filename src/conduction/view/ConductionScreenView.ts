@@ -36,7 +36,7 @@ export type ConductionScreenViewOptions = Omit<
 export class ConductionScreenView extends FieldScreenView {
   public constructor(model: ConductionModel, providedOptions: ConductionScreenViewOptions) {
     const strings = StringManager.getInstance();
-    const a11y = strings.getSharedA11yStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     super(model.field, {
       ...providedOptions,
@@ -46,8 +46,8 @@ export class ConductionScreenView extends FieldScreenView {
       crossSectionEnabled: true,
     });
 
-    const controls = strings.getControls();
-    const graphStrings = strings.getGraph();
+    const controls = strings.getControlStrings();
+    const graphStrings = strings.getGraphStrings();
     const screenA11y = strings.getConductionA11yStrings();
 
     // ── Left column: material and edges ───────────────────────────────────────

@@ -76,7 +76,7 @@ export class TemperatureLegendNode extends Node {
       const kelvin = MIN_TEMPERATURE_K + fraction * (MAX_TEMPERATURE_K - MIN_TEMPERATURE_K);
       const celsius = roundSymmetric(kelvin - KELVIN_TO_CELSIUS_OFFSET);
       const label = new Text(
-        new PatternStringProperty(strings.getLegend().tickStringProperty, { value: toFixed(celsius, 0) }),
+        new PatternStringProperty(strings.getLegendStrings().tickStringProperty, { value: toFixed(celsius, 0) }),
         {
           font: new PhetFont(SMALL_FONT_SIZE),
           fill: HeatTransferColors.secondaryTextColorProperty,
@@ -95,7 +95,7 @@ export class TemperatureLegendNode extends Node {
 
     // ── Title and unit ────────────────────────────────────────────────────────
 
-    const title = new Text(strings.getLegend().titleStringProperty, {
+    const title = new Text(strings.getLegendStrings().titleStringProperty, {
       font: new PhetFont({ size: SMALL_FONT_SIZE, weight: "bold" }),
       fill: HeatTransferColors.textColorProperty,
       maxWidth: TEMPERATURE_LEGEND_NODE_SETTINGS.TITLE_MAX_WIDTH,
@@ -104,7 +104,7 @@ export class TemperatureLegendNode extends Node {
     });
     this.addChild(title);
 
-    const unit = new Text(strings.getLegend().unitStringProperty, {
+    const unit = new Text(strings.getLegendStrings().unitStringProperty, {
       font: new PhetFont(SMALL_FONT_SIZE),
       fill: HeatTransferColors.secondaryTextColorProperty,
       centerX: BAR_WIDTH / 2,

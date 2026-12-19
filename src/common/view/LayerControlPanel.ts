@@ -44,8 +44,8 @@ export class LayerControlPanel extends HeatTransferPanel {
     providedOptions?: HeatTransferPanelOptions,
   ) {
     const strings = StringManager.getInstance();
-    const controls = strings.getControls();
-    const a11y = strings.getSharedA11yStrings();
+    const controls = strings.getControlStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     const sources: Record<
       LayerControlId,

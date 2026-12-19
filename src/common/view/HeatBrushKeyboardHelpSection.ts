@@ -18,7 +18,7 @@ import HeatTransferHotkeyData from "./HeatTransferHotkeyData.js";
 
 export class HeatBrushKeyboardHelpSection extends KeyboardHelpSection {
   public constructor() {
-    const help = StringManager.getInstance().getKeyboardHelp();
+    const help = StringManager.getInstance().getKeyboardHelpStrings();
 
     // Rows come from the same HotkeyData as FieldNode's listener; the icons are
     // given explicitly so each row reads as one compact group of keys.

@@ -93,48 +93,48 @@ export class StringManager {
   }
 
   /** Labels for the control panels: layers, brush, material, flow, transport, edges. */
-  public getControls() {
+  public getControlStrings() {
     return stringProperties.controls;
   }
 
   /** Display names of the material presets, keyed by material id. */
-  public getMaterialNames() {
+  public getMaterialStrings() {
     return stringProperties.materials;
   }
 
   /** Display names of the flow presets, keyed by preset id. */
-  public getFlowNames() {
+  public getFlowStrings() {
     return stringProperties.flows;
   }
 
   /** Display names of the boundary conditions, keyed by condition id. */
-  public getEdgeNames() {
+  public getEdgeStrings() {
     return stringProperties.edges;
   }
 
   /** Patterns for numeric readouts. Each carries its own units. */
-  public getReadouts() {
+  public getReadoutStrings() {
     return stringProperties.readouts;
   }
 
   /** Labels for the cross-section graph. */
-  public getGraph() {
+  public getGraphStrings() {
     return stringProperties.graph;
   }
 
   /** Labels for the temperature legend. */
-  public getLegend() {
+  public getLegendStrings() {
     return stringProperties.legend;
   }
 
   /** Labels for the sim-specific keyboard-help section. */
-  public getKeyboardHelp() {
+  public getKeyboardHelpStrings() {
     return stringProperties.keyboardHelp;
   }
 
-  /** Accessibility strings shared by every screen (control names and help text). */
-  public getSharedA11yStrings() {
-    return stringProperties.a11y.shared;
+  /** Accessibility strings shared by every screen (`a11y.common`) (control names and help text). */
+  public getCommonA11yStrings() {
+    return stringProperties.a11y.common;
   }
 
   /** Accessibility strings for the Temperature screen. */
@@ -160,6 +160,11 @@ export class StringManager {
   /** Accessibility strings for the Materials screen. */
   public getMaterialsA11yStrings() {
     return stringProperties.a11y.materials;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /**

@@ -50,9 +50,9 @@ export class TransportControlPanel extends HeatTransferPanel {
 
   public constructor(model: FieldSimulationModel, providedOptions?: HeatTransferPanelOptions) {
     const strings = StringManager.getInstance();
-    const controls = strings.getControls();
-    const readouts = strings.getReadouts();
-    const a11y = strings.getSharedA11yStrings();
+    const controls = strings.getControlStrings();
+    const readouts = strings.getReadoutStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     const balanceProperty = new NumberProperty(TRANSPORT_CONTROL_PANEL_SETTINGS.BALANCE_DEFAULT);
 

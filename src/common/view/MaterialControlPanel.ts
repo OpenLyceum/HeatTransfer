@@ -45,11 +45,11 @@ export class MaterialControlPanel extends HeatTransferPanel {
     providedOptions?: MaterialControlPanelOptions,
   ) {
     const strings = StringManager.getInstance();
-    const controls = strings.getControls();
-    const readouts = strings.getReadouts();
-    const materialNames = strings.getMaterialNames();
-    const edgeNames = strings.getEdgeNames();
-    const a11y = strings.getSharedA11yStrings();
+    const controls = strings.getControlStrings();
+    const readouts = strings.getReadoutStrings();
+    const materialNames = strings.getMaterialStrings();
+    const edgeNames = strings.getEdgeStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     const materialComboBox = themedComboBox<MaterialIdValue>(
       model.materialIdProperty,

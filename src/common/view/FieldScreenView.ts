@@ -105,8 +105,8 @@ export abstract class FieldScreenView extends ScreenView {
 
     this.model = model;
     const strings = StringManager.getInstance();
-    const controls = strings.getControls();
-    const a11y = strings.getSharedA11yStrings();
+    const controls = strings.getControlStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     // ── Background ────────────────────────────────────────────────────────────
 

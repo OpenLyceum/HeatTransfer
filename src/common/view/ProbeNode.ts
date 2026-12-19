@@ -43,11 +43,11 @@ export class ProbeNode extends Node {
     super();
 
     const strings = StringManager.getInstance();
-    const a11y = strings.getSharedA11yStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     // ── Readout bubble ────────────────────────────────────────────────────────
 
-    const readoutText = new PatternStringProperty(strings.getReadouts().celsiusStringProperty, {
+    const readoutText = new PatternStringProperty(strings.getReadoutStrings().celsiusStringProperty, {
       value: new DerivedProperty([model.probeTemperatureProperty], (kelvin) => formatCelsius(kelvin)),
     });
 
