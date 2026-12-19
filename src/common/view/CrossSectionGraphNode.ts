@@ -59,7 +59,7 @@ export class CrossSectionGraphNode extends Node {
     super();
 
     const strings = StringManager.getInstance();
-    const graph = strings.getGraph();
+    const graph = strings.getGraphStrings();
 
     const { width, height } = providedOptions;
     this.plotWidth = width - PLOT_MARGIN.left - PLOT_MARGIN.right;

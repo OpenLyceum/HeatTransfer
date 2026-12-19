@@ -30,7 +30,7 @@ export type ConvectionScreenViewOptions = Omit<
 export class ConvectionScreenView extends FieldScreenView {
   public constructor(model: ConvectionModel, providedOptions: ConvectionScreenViewOptions) {
     const strings = StringManager.getInstance();
-    const a11y = strings.getSharedA11yStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     super(model.field, {
       ...providedOptions,
@@ -39,7 +39,7 @@ export class ConvectionScreenView extends FieldScreenView {
       fieldAccessibleHelpText: a11y.controls.fieldHelpStringProperty,
     });
 
-    const controls = strings.getControls();
+    const controls = strings.getControlStrings();
 
     // ── Left column: the flow ─────────────────────────────────────────────────
 

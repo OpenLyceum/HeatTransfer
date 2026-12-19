@@ -51,8 +51,8 @@ export class BrushControlPanel extends HeatTransferPanel {
     providedOptions?: HeatTransferPanelOptions,
   ) {
     const strings = StringManager.getInstance();
-    const controls = strings.getControls();
-    const a11y = strings.getSharedA11yStrings();
+    const controls = strings.getControlStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     // The buttons share one row inside a panel of CONTROL_PANEL_WIDTH, so each
     // label gets an equal share of it; a longer translation scales down rather

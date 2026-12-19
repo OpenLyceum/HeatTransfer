@@ -87,18 +87,8 @@
     "moveCursorSlower": "Mover el cursor en pasos más pequeños",
     "paint": "Pintar en el cursor"
   },
-  "preferences": {
-    "title": "Simulación",
-    "resolution": "Resolución de la malla",
-    "resolutionHelp": "Las mallas más finas resuelven más estructura y exigen más trabajo a la GPU. Se aplica al recargar la página.",
-    "resolutionClassroom": "128 × 128 (aula)",
-    "resolutionHigh": "512 × 512 (alta)",
-    "resolutionLarge": "1024 × 1024 (grande)",
-    "resolutionExtreme": "2048 × 2048 (extrema)",
-    "showFieldStatus": "Mostrar el estado del motor de campos"
-  },
   "a11y": {
-    "shared": {
+    "common": {
       "controls": {
         "field": "Campo de temperatura",
         "fieldHelp": "Mueve el cursor de pintado con las teclas de flecha, mantén mayúsculas para pasos más finos y pulsa espacio o intro para pintar.",
@@ -181,5 +171,15 @@
         "anisotropyHelp": "Los valores mayores que uno facilitan el paso del calor a izquierda y derecha; los menores que uno favorecen arriba y abajo"
       }
     }
+  },
+  "preferences": {
+    "title": "Simulación",
+    "resolution": "Resolución de la malla",
+    "resolutionHelp": "Las mallas más finas resuelven más estructura y exigen más trabajo a la GPU. Se aplica al recargar la página.",
+    "resolutionClassroom": "128 × 128 (aula)",
+    "resolutionHigh": "512 × 512 (alta)",
+    "resolutionLarge": "1024 × 1024 (grande)",
+    "resolutionExtreme": "2048 × 2048 (extrema)",
+    "showFieldStatus": "Mostrar el estado del motor de campos"
   }
 }

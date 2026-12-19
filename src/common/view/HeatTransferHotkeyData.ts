@@ -10,7 +10,7 @@ import { HotkeyData } from "scenerystack/scenery";
 import { StringManager } from "../../i18n/StringManager.js";
 
 const REPO_NAME = "heat-transfer";
-const help = StringManager.getInstance().getKeyboardHelp();
+const help = StringManager.getInstance().getKeyboardHelpStrings();
 
 const HeatTransferHotkeyData = {
   MOVE_CURSOR: new HotkeyData({

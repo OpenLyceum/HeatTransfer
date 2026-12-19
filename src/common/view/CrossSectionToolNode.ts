@@ -34,7 +34,7 @@ export class CrossSectionToolNode extends Node {
     super();
 
     const strings = StringManager.getInstance();
-    const a11y = strings.getSharedA11yStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     const line = new Path(null, {
       stroke: HeatTransferColors.crossSectionColorProperty,

@@ -30,10 +30,10 @@ export class FlowControlPanel extends HeatTransferPanel {
 
   public constructor(model: FieldSimulationModel, listParent: Node, providedOptions?: HeatTransferPanelOptions) {
     const strings = StringManager.getInstance();
-    const controls = strings.getControls();
-    const readouts = strings.getReadouts();
-    const flowNames = strings.getFlowNames();
-    const a11y = strings.getSharedA11yStrings();
+    const controls = strings.getControlStrings();
+    const readouts = strings.getReadoutStrings();
+    const flowNames = strings.getFlowStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     const presetComboBox = themedComboBox<FlowPresetId>(
       model.flowPresetProperty,

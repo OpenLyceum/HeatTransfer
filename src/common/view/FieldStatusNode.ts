@@ -29,8 +29,8 @@ const SECONDS_PER_MINUTE: number = FIELD_STATUS_NODE_SETTINGS.SECONDS_PER_MINUTE
 export class FieldStatusNode extends HBox {
   public constructor(model: FieldSimulationModel, providedOptions?: NodeOptions) {
     const strings = StringManager.getInstance();
-    const readouts = strings.getReadouts();
-    const a11y = strings.getSharedA11yStrings();
+    const readouts = strings.getReadoutStrings();
+    const a11y = strings.getCommonA11yStrings();
 
     const backendLabel =
       model.backend === FieldBackend.WEBGPU ? readouts.backendWebgpuStringProperty : readouts.backendCpuStringProperty;

@@ -232,14 +232,14 @@ export class FieldNode extends Node {
     if (keysPressed === "space" || keysPressed === "enter") {
       this.model.paintAt(this.keyboardPosition.x, this.keyboardPosition.y);
       const strings = StringManager.getInstance();
-      const responses = strings.getSharedA11yStrings().responses;
+      const responses = strings.getCommonA11yStrings().responses;
       const mode = this.model.brushModeProperty.value;
       if (mode === BrushMode.HEAT) {
         this.paintUtterance.alert = responses.paintedHeatStringProperty.value;
       } else if (mode === BrushMode.COOL) {
         this.paintUtterance.alert = responses.paintedCoolStringProperty.value;
       } else {
-        const materialName = strings.getMaterialNames()[`${this.model.paintMaterialIdProperty.value}StringProperty`];
+        const materialName = strings.getMaterialStrings()[`${this.model.paintMaterialIdProperty.value}StringProperty`];
         this.paintUtterance.alert = StringUtils.fillIn(responses.paintedMaterialPatternStringProperty.value, {
           material: materialName.value,
         });

@@ -87,18 +87,8 @@
     "moveCursorSlower": "Move the cursor in smaller steps",
     "paint": "Paint at the cursor"
   },
-  "preferences": {
-    "title": "Simulation",
-    "resolution": "Grid Resolution",
-    "resolutionHelp": "Finer grids resolve more structure and need more GPU work. Takes effect after the page is reloaded.",
-    "resolutionClassroom": "128 × 128 (classroom)",
-    "resolutionHigh": "512 × 512 (high)",
-    "resolutionLarge": "1024 × 1024 (large)",
-    "resolutionExtreme": "2048 × 2048 (extreme)",
-    "showFieldStatus": "Show field engine status"
-  },
   "a11y": {
-    "shared": {
+    "common": {
       "controls": {
         "field": "Temperature field",
         "fieldHelp": "Move the paint cursor with the arrow keys, hold shift for finer steps, then press space or enter to paint.",
@@ -181,5 +171,15 @@
         "anisotropyHelp": "Values above one let heat travel more easily left and right; values below one favour up and down"
       }
     }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "resolution": "Grid Resolution",
+    "resolutionHelp": "Finer grids resolve more structure and need more GPU work. Takes effect after the page is reloaded.",
+    "resolutionClassroom": "128 × 128 (classroom)",
+    "resolutionHigh": "512 × 512 (high)",
+    "resolutionLarge": "1024 × 1024 (large)",
+    "resolutionExtreme": "2048 × 2048 (extreme)",
+    "showFieldStatus": "Show field engine status"
   }
 }

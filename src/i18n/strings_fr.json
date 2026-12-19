@@ -87,18 +87,8 @@
     "moveCursorSlower": "Déplacer le curseur par pas plus fins",
     "paint": "Peindre au curseur"
   },
-  "preferences": {
-    "title": "Simulation",
-    "resolution": "Résolution de la grille",
-    "resolutionHelp": "Les grilles plus fines révèlent davantage de structure et sollicitent plus le GPU. L'effet s'applique après le rechargement de la page.",
-    "resolutionClassroom": "128 × 128 (classe)",
-    "resolutionHigh": "512 × 512 (élevée)",
-    "resolutionLarge": "1024 × 1024 (grande)",
-    "resolutionExtreme": "2048 × 2048 (extrême)",
-    "showFieldStatus": "Afficher l'état du moteur de champs"
-  },
   "a11y": {
-    "shared": {
+    "common": {
       "controls": {
         "field": "Champ de température",
         "fieldHelp": "Déplacez le curseur de peinture avec les touches fléchées, maintenez la touche majuscule pour des pas plus fins, puis appuyez sur espace ou entrée pour peindre.",
@@ -181,5 +171,15 @@
         "anisotropyHelp": "Au-dessus de un, la chaleur circule plus facilement vers la gauche et la droite ; en dessous de un, vers le haut et le bas"
       }
     }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "resolution": "Résolution de la grille",
+    "resolutionHelp": "Les grilles plus fines révèlent davantage de structure et sollicitent plus le GPU. L'effet s'applique après le rechargement de la page.",
+    "resolutionClassroom": "128 × 128 (classe)",
+    "resolutionHigh": "512 × 512 (élevée)",
+    "resolutionLarge": "1024 × 1024 (grande)",
+    "resolutionExtreme": "2048 × 2048 (extrême)",
+    "showFieldStatus": "Afficher l'état du moteur de champs"
   }
 }
