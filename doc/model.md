@@ -1,6 +1,16 @@
 # Heat Transfer — Model
 
-The physics, the numerics, and the choices made in turning one into the other.
+The physics, the numerics, and the choices made in turning one into the other. Dual WebGPU/CPU
+engine architecture and implementation details are in
+[implementation-notes.md](./implementation-notes.md).
+
+## Overview
+
+Heat Transfer evolves a 2D temperature field `T(x, y)` on a `10 cm × 10 cm` square plate across five
+screens — **Temperature** (scalar field and isotherms), **Conduction** (Fourier heat flux
+`q = −k∇T`), **Convection** (prescribed divergence-free flows), **Heat Transfer** (sweeping Péclet
+number `Pe = UL/α` across four decades) and **Materials** (spatially painted handbook materials and
+diagonal anisotropy).
 
 ## 1. The governing equation
 
@@ -233,7 +243,7 @@ to 10 000 °C by scribbling.
 The material brush is a hard assignment instead, since a half-copper-half-foam
 cell is not a material.
 
-## 9. What is not modelled
+## Simplifications and assumptions
 
 Worth being explicit about, since each is a place a student's intuition might
 reasonably go:
@@ -248,3 +258,13 @@ reasonably go:
 - **Temperature-dependent properties.** `k`, `ρ`, and `c_p` are constants.
 - **The third dimension.** The plate is a 2-D slab with no through-thickness
   gradient.
+
+## References
+
+- F. P. Incropera, D. P. DeWitt, T. L. Bergman & A. S. Lavine, *Fundamentals of Heat and Mass
+  Transfer*, 7th ed. (Wiley, 2011) — Fourier's law, thermal diffusivity `α = k/(ρ c_p)`, Péclet and
+  Fourier numbers, and room-temperature material properties.
+- S. V. Patankar, *Numerical Heat Transfer and Fluid Flow* (Hemisphere, 1980) — conservative
+  finite-volume diffusion with harmonic-mean interface conductivity.
+- J. Stam, "Stable Fluids," *SIGGRAPH '99*, 121–128 (1999) — unconditionally stable semi-Lagrangian
+  advection.

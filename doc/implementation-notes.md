@@ -3,7 +3,7 @@
 Architecture and the reasoning behind it. For the physics, see
 [`model.md`](model.md).
 
-## The central idea
+## Architecture
 
 **The temperature field is GPU-native data, not a Scenery-rendered image that
 happens to contain a field.**
@@ -75,7 +75,9 @@ src/
                                  one folder per screen: Screen, model/, view/
 ```
 
-## The two backends
+## Key design decisions
+
+### The two backends
 
 `FieldEngine` is an interface, and there are two implementations:
 
@@ -353,11 +355,6 @@ reference implementation.
 | `tests/common/model/FieldSimulationModel.test.ts` | Property wiring, reset, Péclet, CPU clamping |
 | `tests/memory-leak.test.ts` | engines and models are collected after `dispose()` |
 
-Node >= 26 is required (`devEngines`). Fleet checks also cover Playwright fuzz
-(`npm run test:fuzz`), headless and browser memory soaks (`npm run test:soak`),
-dependency boundaries (`npm run check:architecture`, `npm run test:architecture`),
-and unused-code checks (`npm run check:unused`).
-
 Two tests are worth calling out as things that caught real bugs:
 
 - *`carries heat downstream at the flow speed`* runs to a **simulated duration**
@@ -369,16 +366,10 @@ Two tests are worth calling out as things that caught real bugs:
   order of 10⁷ J/m in Float32, so an absolute tolerance either fails on round-off
   or is meaningless.
 
-## Where this goes next
+## Known gaps
 
-The field engine is not heat-specific. `SimulationDomain`, `FieldEngine`,
-`ColorMap`, the ping-pong compute machinery, and the render passes are a general
-GPU field framework that happens to implement heat transfer first. The same
-infrastructure would carry electric potential, gravitational fields, wave
-propagation, concentration fields, or a real fluid solver, with the physics
-confined to `kernels.ts` and the compute shaders.
-
-Nearer-term work, in rough order of value:
+The field engine (`SimulationDomain`, `FieldEngine`, `ColorMap`, ping-pong compute and render
+passes) is general rather than heat-specific. Potential extensions, in rough order of value:
 
 - **Buoyancy coupling** on the plume preset, so the flow is driven by the
   temperature field instead of prescribed alongside it.
