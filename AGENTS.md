@@ -150,5 +150,5 @@ backends".
   already inside `layerPanel.checkboxes`.
 - **The temperature ramp is not themed.** Overlay colours follow the colour profile
   via `FieldRenderStyle`; the ramp itself must not, or the legend would lie.
-- **Node 26 is the fleet version.** `devEngines` makes npm refuse to install or
-  run scripts on an older Node; CI uses 26.
+- **Node 26 is the fleet version.** `devEngines` makes npm warn on an
+  older Node; CI uses 26.
