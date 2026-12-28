@@ -14,16 +14,56 @@
 import { WGSL_COMPUTE_PRELUDE, WORKGROUP_SIZE } from "./common.js";
 
 /**
- * Semi-Lagrangian advection: each cell traces its parcel back along the velocity
- * field and bilinearly samples the incoming temperature there.
+ * Conservative advection with van Leer limited face values: `faceFlux` and `advectStep` of kernels.ts.
+ * Each cell works out all four of its face fluxes; neighbours compute identical values for a shared
+ * face, so what leaves one enters the other.
  */
 export const ADVECT_SHADER = `
 ${WGSL_COMPUTE_PRELUDE}
 
 @group(0) @binding(0) var sourceTexture: texture_2d<f32>;
 @group(0) @binding(1) var destinationTexture: texture_storage_2d<r32float, write>;
-@group(0) @binding(2) var velocityTexture: texture_2d<f32>;
+@group(0) @binding(2) var faceVelocityTexture: texture_2d<f32>;
 @group(0) @binding(3) var<uniform> params: SimParams;
+
+fn excess(coord: vec2<i32>, size: vec2<i32>) -> f32 {
+  return fetchScalar(sourceTexture, coord, size, params.boundary, params.ambient) - params.ambient;
+}
+
+fn faceFlux(farBehind: f32, behind: f32, ahead: f32, farAhead: f32, courant: f32) -> f32 {
+  let jump = ahead - behind;
+  let upwindJump = select(farAhead - ahead, behind - farBehind, courant >= 0.0);
+  let product = jump * upwindJump;
+  var limited = 0.0;
+  if (product > 0.0) {
+    limited = 2.0 * product / (jump + upwindJump);
+  }
+  let speed = abs(courant);
+  return courant * select(ahead, behind, courant >= 0.0) + 0.5 * speed * (1.0 - speed) * limited;
+}
+
+/** Flux through the far face of a cell along one axis: right for (1, 0), bottom for (0, 1). */
+fn farFaceFlux(cell: vec2<i32>, axis: vec2<i32>, size: vec2<i32>) -> f32 {
+  let along = dot(cell, axis);
+  let count = dot(size, axis);
+  if (params.boundary == BOUNDARY_INSULATED && (along < 0 || along == count - 1)) {
+    return 0.0;
+  }
+  var faceCell = cell;
+  if (along < 0) {
+    // The face before the first cell is the last cell's far face when the plate wraps.
+    faceCell = cell + axis * select(1, count, params.boundary == BOUNDARY_PERIODIC);
+  }
+  let velocity = textureLoad(faceVelocityTexture, faceCell, 0).xy;
+  let courant = dot(velocity / params.cellSize, vec2<f32>(axis)) * params.flowScale * params.dt;
+  return faceFlux(
+    excess(cell - axis, size),
+    excess(cell, size),
+    excess(cell + axis, size),
+    excess(cell + 2 * axis, size),
+    courant,
+  );
+}
 
 @compute @workgroup_size(${WORKGROUP_SIZE}, ${WORKGROUP_SIZE})
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -33,11 +73,11 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     return;
   }
 
-  let velocity = textureLoad(velocityTexture, coord, 0).xy * params.flowScale;
-  let departure = vec2<f32>(f32(coord.x) + 0.5, f32(coord.y) + 0.5)
-    - velocity * params.dt / params.cellSize;
-
-  let value = bilinearScalar(sourceTexture, departure, size, params.boundary, params.ambient);
+  let xAxis = vec2<i32>(1, 0);
+  let yAxis = vec2<i32>(0, 1);
+  let value = textureLoad(sourceTexture, coord, 0).r
+    + farFaceFlux(coord - xAxis, xAxis, size) - farFaceFlux(coord, xAxis, size)
+    + farFaceFlux(coord - yAxis, yAxis, size) - farFaceFlux(coord, yAxis, size);
   textureStore(destinationTexture, coord, vec4<f32>(value, 0.0, 0.0, 1.0));
 }
 `;

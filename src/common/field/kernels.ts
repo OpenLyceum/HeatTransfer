@@ -18,10 +18,9 @@
  * is the correct series combination of thermal resistances — an insulating layer
  * one cell thick actually blocks heat, instead of being averaged away.
  *
- * Advection is semi-Lagrangian: each cell traces its parcel backward along the
- * velocity field and bilinearly samples the old field there. That is
- * unconditionally stable (no advective step-size limit) and mass-preserving
- * enough for a teaching sim, at the cost of some numerical diffusion.
+ * Advection is also a finite-volume update: what leaves a cell through a face enters
+ * its neighbour, so a flow moves heat without creating or destroying any. Face values
+ * are second-order with a van Leer limiter, which keeps edges sharp without overshoot.
  */
 
 import { BoundaryCondition, type BoundaryConditionId } from "./FieldTypes.js";
@@ -191,14 +190,32 @@ export function diffuseStep(
 }
 
 /**
- * One semi-Lagrangian advection substep, written into `output`.
+ * Heat carried through one face in a step, as cell-widths times temperature excess. The four values
+ * straddle the face along the axis (two on each side) and `courant` is v dt / dx through it.
  *
- * `velocity` is interleaved (vx, vy) in m/s, one pair per cell.
+ * First-order upwind plus a limited second-order correction (van Leer): sharp where the field is
+ * smooth, and never a new maximum or minimum along the axis.
+ */
+function faceFlux(farBehind: number, behind: number, ahead: number, farAhead: number, courant: number): number {
+  const jump = ahead - behind;
+  const upwindJump = courant >= 0 ? behind - farBehind : farAhead - ahead;
+  const product = jump * upwindJump;
+  const limited = product > 0 ? (2 * product) / (jump + upwindJump) : 0;
+  const speed = Math.abs(courant);
+  return courant * (courant >= 0 ? behind : ahead) + 0.5 * speed * (1 - speed) * limited;
+}
+
+/**
+ * One conservative advection substep, written into `output`.
+ *
+ * `faceVelocity` is interleaved, one pair per cell in m/s: v_x through its right face and v_y through
+ * its bottom face (see `fillFaceVelocityField`). Fluxes carry the excess over `outsideValue`, so a
+ * plate at ambient stays exactly at ambient. No heat crosses an insulated edge.
  */
 export function advectStep(
   input: Float32Array,
   output: Float32Array,
-  velocity: Float32Array,
+  faceVelocity: Float32Array,
   geometry: FieldGeometry,
   boundary: BoundaryConditionId,
   outsideValue: number,
@@ -206,17 +223,42 @@ export function advectStep(
   flowScale: number,
 ): void {
   const { gridWidth, gridHeight, dx, dy } = geometry;
+  const xScale = (flowScale * dt) / dx;
+  const yScale = (flowScale * dt) / dy;
+  const insulated = boundary === BoundaryCondition.INSULATED;
+  const excess = (i: number, j: number): number =>
+    fetchCell(input, geometry, boundary, i, j, outsideValue) - outsideValue;
+  // The face left of column 0 is the right face of the last column when the plate wraps.
+  const before = (index: number, count: number): number =>
+    index >= 0 ? index : boundary === BoundaryCondition.PERIODIC ? count - 1 : 0;
 
+  /** Flux through the right face of cell (i, j); i = -1 is the plate's left edge. */
+  const rightFlux = (i: number, j: number): number => {
+    if (insulated && (i < 0 || i === gridWidth - 1)) {
+      return 0;
+    }
+    const courant = (faceVelocity[2 * (j * gridWidth + before(i, gridWidth))] ?? 0) * xScale;
+    return courant === 0 ? 0 : faceFlux(excess(i - 1, j), excess(i, j), excess(i + 1, j), excess(i + 2, j), courant);
+  };
+  /** Flux through the bottom face of cell (i, j); j = -1 is the plate's top edge. */
+  const bottomFlux = (i: number, j: number): number => {
+    if (insulated && (j < 0 || j === gridHeight - 1)) {
+      return 0;
+    }
+    const courant = (faceVelocity[2 * (before(j, gridHeight) * gridWidth + i) + 1] ?? 0) * yScale;
+    return courant === 0 ? 0 : faceFlux(excess(i, j - 1), excess(i, j), excess(i, j + 1), excess(i, j + 2), courant);
+  };
+
+  const topFluxes = Float64Array.from({ length: gridWidth }, (_, i) => bottomFlux(i, -1));
   for (let j = 0; j < gridHeight; j++) {
+    let leftFlux = rightFlux(-1, j);
     for (let i = 0; i < gridWidth; i++) {
       const index = j * gridWidth + i;
-      const vx = (velocity[2 * index] ?? 0) * flowScale;
-      const vy = (velocity[2 * index + 1] ?? 0) * flowScale;
-
-      // Trace this cell's parcel backward one step and sample where it came from.
-      const gx = i + 0.5 - (vx * dt) / dx;
-      const gy = j + 0.5 - (vy * dt) / dy;
-      output[index] = bilinearSample(input, geometry, boundary, gx, gy, outsideValue);
+      const outRight = rightFlux(i, j);
+      const outBottom = bottomFlux(i, j);
+      output[index] = (input[index] ?? outsideValue) + leftFlux - outRight + (topFluxes[i] ?? 0) - outBottom;
+      leftFlux = outRight;
+      topFluxes[i] = outBottom;
     }
   }
 }
@@ -271,8 +313,8 @@ export function heatFluxAt(
  * The largest stable explicit time step, in seconds.
  *
  * Diffusion: the five-point Laplacian is stable while
- * `alpha dt (1/dx^2 + 1/dy^2) <= 1/2`. Advection is unconditionally stable under
- * semi-Lagrangian backtracing but is held to a Courant number for accuracy.
+ * `alpha dt (1/dx^2 + 1/dy^2) <= 1/2`. Advection is stable while the Courant numbers along x and y
+ * add up to at most 1, so a cap of 1/2 on |v| dt / dx is safe in any direction.
  *
  * @param geometry - grid spacing
  * @param maxDiffusivity - the largest directional alpha anywhere in the domain, m^2/s

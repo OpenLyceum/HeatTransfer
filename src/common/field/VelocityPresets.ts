@@ -24,6 +24,9 @@ import { FlowPreset, type FlowPresetId } from "./FieldTypes.js";
 /** Radius of the vortex core, as a fraction of the domain's shorter side. */
 const VORTEX_CORE_RADIUS: number = VELOCITY_PRESETS_SETTINGS.VORTEX_CORE_RADIUS;
 
+/** Amplitude of the plume's stream function; gives a peak speed of 1. */
+const PLUME_STREAM_AMPLITUDE = -1 / (2 * Math.PI);
+
 /** A dimensionless velocity direction with |v| <= 1. */
 type UnitVelocity = { vx: number; vy: number };
 
@@ -67,7 +70,7 @@ export function evaluateFlowPreset(preset: FlowPresetId, u: number, v: number): 
       // Stream function psi = A sin(2 pi u) sin(pi v) with A = -1/(2 pi), giving
       //   v_x =  d(psi)/dv,  v_y = -d(psi)/du
       // Two counter-rotating cells: rising in the middle, sinking at both walls.
-      const amplitude = -1 / (2 * Math.PI);
+      const amplitude = PLUME_STREAM_AMPLITUDE;
       const vx = amplitude * Math.PI * Math.sin(2 * Math.PI * u) * Math.cos(Math.PI * v);
       const vy = -amplitude * 2 * Math.PI * Math.cos(2 * Math.PI * u) * Math.sin(Math.PI * v);
       return { vx, vy };
@@ -98,6 +101,52 @@ export function fillVelocityField(
       const offset = 2 * (j * gridWidth + i);
       target[offset] = vx * speed;
       target[offset + 1] = vy * speed;
+    }
+  }
+}
+
+/**
+ * Stream function of a preset, with v_x = d(psi)/dv and v_y = -d(psi)/du. Differences of it between
+ * cell corners give the exact flow through each face, so the discrete field has no divergence at all.
+ */
+function streamFunction(preset: FlowPresetId, u: number, v: number): number {
+  switch (preset) {
+    case FlowPreset.UNIFORM:
+      return v;
+    case FlowPreset.CHANNEL: {
+      const y = 2 * v - 1;
+      return (y - (y * y * y) / 3) / 2;
+    }
+    case FlowPreset.VORTEX: {
+      const rSquared = (u - 0.5) ** 2 + (v - 0.5) ** 2;
+      return VORTEX_CORE_RADIUS * Math.exp(0.5 * (1 - rSquared / (VORTEX_CORE_RADIUS * VORTEX_CORE_RADIUS)));
+    }
+    case FlowPreset.PLUME:
+      return PLUME_STREAM_AMPLITUDE * Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * v);
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Fills an interleaved buffer with the velocities the advection step needs, in m/s: v_x averaged over
+ * each cell's right face, then v_y averaged over its bottom face.
+ */
+export function fillFaceVelocityField(
+  target: Float32Array,
+  gridWidth: number,
+  gridHeight: number,
+  preset: FlowPresetId,
+  speed: number,
+): void {
+  for (let j = 0; j < gridHeight; j++) {
+    for (let i = 0; i < gridWidth; i++) {
+      const right = (i + 1) / gridWidth;
+      const bottom = (j + 1) / gridHeight;
+      const corner = streamFunction(preset, right, bottom);
+      const offset = 2 * (j * gridWidth + i);
+      target[offset] = (corner - streamFunction(preset, right, j / gridHeight)) * gridHeight * speed;
+      target[offset + 1] = -(corner - streamFunction(preset, i / gridWidth, bottom)) * gridWidth * speed;
     }
   }
 }

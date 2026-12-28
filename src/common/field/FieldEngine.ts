@@ -90,6 +90,9 @@ export interface FieldEngine {
   /** Paints a material disc into the material field. */
   paintMaterial(stroke: MaterialStroke): void;
 
+  /** Splits every cell's conductivity between the axes, k_x : k_y = ratio², keeping painted regions. */
+  setAnisotropy(ratio: number): void;
+
   /** Replaces the velocity field with a preset scaled to `speed` metres per second. */
   setFlow(preset: FlowPresetId, speed: number): void;
 
@@ -106,6 +109,18 @@ export interface FieldEngine {
    * substeps and returns the simulated time advanced, in seconds.
    */
   step(parameters: TransportParameters): number;
+
+  /** The stable diffusion substep a material of this diffusivity (m²/s) would take on this grid, in seconds. */
+  diffusionStep(diffusivity: number): number;
+
+  /**
+   * Brings the values the read methods use up to date with the field, then calls `onFieldRead`. At
+   * once on the CPU; a few milliseconds later on the GPU.
+   */
+  syncReadouts(): void;
+
+  /** Called whenever the values the read methods use have been refreshed by `syncReadouts`. */
+  onFieldRead: (() => void) | null;
 
   // ── Drawing the fields ──────────────────────────────────────────────────────
 
@@ -128,9 +143,6 @@ export interface FieldEngine {
 
   /** The largest |v| currently in the velocity field, in m/s. Used for the Peclet readout. */
   getMaxSpeed(): number;
-
-  /** The area-weighted mean thermal diffusivity, in m^2/s. Used for the Peclet readout. */
-  getMeanDiffusivity(): number;
 
   /** Releases GPU resources, listeners, and buffers. */
   dispose(): void;

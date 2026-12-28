@@ -36,9 +36,8 @@ export class HeatTransferModel implements TModel {
       resolution: preferences.resolutionProperty.value,
       displaySize: FIELD_VIEW_SIZE * CANVAS_SCALE,
       initiallyPlaying: true,
+      initialMaterialId: "steel",
     });
-
-    this.field.materialIdProperty.value = "steel";
   }
 
   public step(dt: number): void {
@@ -47,7 +46,6 @@ export class HeatTransferModel implements TModel {
 
   public reset(): void {
     this.field.reset();
-    this.field.materialIdProperty.value = "steel";
   }
 
   public dispose(): void {

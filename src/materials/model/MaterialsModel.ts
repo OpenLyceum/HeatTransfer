@@ -40,11 +40,8 @@ export class MaterialsModel implements TModel {
       resolution: preferences.resolutionProperty.value,
       displaySize: FIELD_VIEW_SIZE * CANVAS_SCALE,
       initiallyPlaying: true,
+      initialBrushMode: BrushMode.MATERIAL,
     });
-
-    // This screen opens in material-painting mode: building the medium is the
-    // first thing to do, and heating it only means something afterwards.
-    this.field.brushModeProperty.value = BrushMode.MATERIAL;
   }
 
   public step(dt: number): void {
@@ -53,7 +50,6 @@ export class MaterialsModel implements TModel {
 
   public reset(): void {
     this.field.reset();
-    this.field.brushModeProperty.value = BrushMode.MATERIAL;
   }
 
   public dispose(): void {

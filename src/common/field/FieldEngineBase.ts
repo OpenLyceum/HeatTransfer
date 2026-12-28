@@ -37,12 +37,16 @@ import {
   type MaterialProperties,
   type MaterialStroke,
   maxDirectionalDiffusivity,
+  type TransportParameters,
   volumetricHeatCapacity,
 } from "./FieldTypes.js";
 import { bilinearSample, type FieldGeometry, gradientAt, type MaterialArrays, stableTimeStep } from "./kernels.js";
 import { MATERIALS } from "./Materials.js";
 import type { SimulationDomain } from "./SimulationDomain.js";
-import { fillVelocityField } from "./VelocityPresets.js";
+import { fillFaceVelocityField, fillVelocityField } from "./VelocityPresets.js";
+
+/** Relative rounding of a value stored in a Float32Array. */
+const FLOAT32_TOLERANCE = 1e-6;
 
 export abstract class FieldEngineBase implements FieldEngine {
   public readonly domain: SimulationDomain;
@@ -57,14 +61,14 @@ export abstract class FieldEngineBase implements FieldEngine {
   /** Interleaved (vx, vy) velocity in m/s. Always CPU-authoritative. */
   protected readonly velocity: Float32Array;
 
+  /** Velocities through each cell's right and bottom faces, for the advection step. */
+  protected readonly faceVelocity: Float32Array;
+
   /** Grid geometry in the shape the kernels want. */
   protected readonly geometry: FieldGeometry;
 
   /** Largest directional diffusivity anywhere in the domain, m^2/s. */
   protected maxDiffusivity: number;
-
-  /** Sum of directional diffusivities, for the area-weighted mean used by the Peclet readout. */
-  private diffusivitySum: number;
 
   /** Largest |v| in the velocity field, m/s. */
   protected maxSpeed = 0;
@@ -80,6 +84,8 @@ export abstract class FieldEngineBase implements FieldEngine {
 
   /** How the field was last seeded, so a material change can re-derive it if needed. */
   protected lastInitialCondition: InitialConditionId = InitialCondition.UNIFORM;
+
+  public onFieldRead: (() => void) | null = null;
 
   public abstract readonly backend: FieldBackendId;
 
@@ -100,6 +106,7 @@ export abstract class FieldEngineBase implements FieldEngine {
       volumetricHeatCapacity: new Float32Array(cells),
     };
     this.velocity = new Float32Array(2 * cells);
+    this.faceVelocity = new Float32Array(2 * cells);
 
     this.canvas = document.createElement("canvas");
     this.canvas.width = options.displaySize;
@@ -107,7 +114,6 @@ export abstract class FieldEngineBase implements FieldEngine {
 
     const initial = MATERIALS.copper;
     this.maxDiffusivity = maxDirectionalDiffusivity(initial);
-    this.diffusivitySum = this.maxDiffusivity * cells;
     this.writeUniformMaterial(initial);
     this.seedTemperature(InitialCondition.UNIFORM);
   }
@@ -133,12 +139,27 @@ export abstract class FieldEngineBase implements FieldEngine {
     );
   }
 
+  public diffusionStep(diffusivity: number): number {
+    return stableTimeStep(this.geometry, diffusivity, 0, DIFFUSION_CFL, ADVECTION_CFL);
+  }
+
+  /** How many substeps to take this frame and how long each one is, in seconds. */
+  protected planSubsteps(parameters: TransportParameters): { count: number; substep: number } {
+    const stable = this.computeSubstep(parameters.flowScale, parameters.diffusionScale, parameters.diffusionEnabled);
+    if (parameters.duration === null) {
+      return { count: parameters.substeps, substep: stable };
+    }
+    // The tolerance stops rounding from adding a substep when the duration is a whole number of them.
+    const needed = Math.max(1, Math.ceil(parameters.duration / stable - 1e-6));
+    const count = Math.min(needed, parameters.substeps);
+    return { count, substep: Math.min(stable, parameters.duration / count) };
+  }
+
   // ── Authoring: material ─────────────────────────────────────────────────────
 
   public setMaterial(material: MaterialProperties): void {
     this.writeUniformMaterial(material);
     this.maxDiffusivity = maxDirectionalDiffusivity(material);
-    this.diffusivitySum = this.maxDiffusivity * this.domain.cellCount;
     this.onMaterialChanged();
   }
 
@@ -148,23 +169,46 @@ export abstract class FieldEngineBase implements FieldEngine {
     const rhoCp = volumetricHeatCapacity(stroke.material);
     const cellDiffusivity = Math.max(kx, ky) / rhoCp;
 
+    let coveredFastest = false;
     this.forEachCellInStroke(stroke.u, stroke.v, stroke.radius, (index, weight) => {
-      // A material brush is hard-edged in the middle and feathered at the rim, so
-      // a composite has a clean interface but no single-pixel staircase.
+      // A material brush is a hard assignment: a half-copper-half-foam cell is not a material.
       if (weight <= 0) {
         return;
       }
-      const previous = (this.material.conductivityX[index] ?? 0) / (this.material.volumetricHeatCapacity[index] ?? 1);
-      const previousY = (this.material.conductivityY[index] ?? 0) / (this.material.volumetricHeatCapacity[index] ?? 1);
-      this.diffusivitySum += cellDiffusivity - Math.max(previous, previousY);
-
+      coveredFastest ||= this.cellDiffusivity(index) >= this.maxDiffusivity * (1 - FLOAT32_TOLERANCE);
       this.material.conductivityX[index] = kx;
       this.material.conductivityY[index] = ky;
       this.material.volumetricHeatCapacity[index] = rhoCp;
     });
 
-    this.maxDiffusivity = Math.max(this.maxDiffusivity, cellDiffusivity);
+    // Painting over the fastest material can allow longer steps again; otherwise the largest only grows.
+    this.maxDiffusivity = coveredFastest ? this.findMaxDiffusivity() : Math.max(this.maxDiffusivity, cellDiffusivity);
     this.onMaterialChanged();
+  }
+
+  public setAnisotropy(ratio: number): void {
+    const { conductivityX: kx, conductivityY: ky } = this.material;
+    for (let index = 0; index < kx.length; index++) {
+      const mean = Math.sqrt((kx[index] ?? 0) * (ky[index] ?? 0));
+      kx[index] = mean * ratio;
+      ky[index] = mean / ratio;
+    }
+    this.maxDiffusivity = this.findMaxDiffusivity();
+    this.onMaterialChanged();
+  }
+
+  /** The larger of a cell's two directional diffusivities, m^2/s. */
+  private cellDiffusivity(index: number): number {
+    const k = Math.max(this.material.conductivityX[index] ?? 0, this.material.conductivityY[index] ?? 0);
+    return k / (this.material.volumetricHeatCapacity[index] ?? 1);
+  }
+
+  private findMaxDiffusivity(): number {
+    let max = 0;
+    for (let index = 0; index < this.domain.cellCount; index++) {
+      max = Math.max(max, this.cellDiffusivity(index));
+    }
+    return max;
   }
 
   private writeUniformMaterial(material: MaterialProperties): void {
@@ -177,6 +221,7 @@ export abstract class FieldEngineBase implements FieldEngine {
 
   public setFlow(preset: FlowPresetId, speed: number): void {
     fillVelocityField(this.velocity, this.domain.gridWidth, this.domain.gridHeight, preset, speed);
+    fillFaceVelocityField(this.faceVelocity, this.domain.gridWidth, this.domain.gridHeight, preset, speed);
 
     let max = 0;
     for (let index = 0; index < this.velocity.length; index += 2) {
@@ -330,12 +375,9 @@ export abstract class FieldEngineBase implements FieldEngine {
     return this.maxSpeed;
   }
 
-  public getMeanDiffusivity(): number {
-    const cells = this.domain.cellCount;
-    return cells > 0 ? this.diffusivitySum / cells : 0;
-  }
+  public abstract step(parameters: TransportParameters): number;
 
-  public abstract step(parameters: import("./FieldTypes.js").TransportParameters): number;
+  public abstract syncReadouts(): void;
 
   public abstract render(
     layers: import("./FieldTypes.js").LayerVisibility,

@@ -94,6 +94,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
   private readonly temperatureTextures: [GPUTexture, GPUTexture];
   private readonly temperatureViews: [GPUTextureView, GPUTextureView];
   private readonly velocityTexture: GPUTexture;
+  private readonly faceVelocityTexture: GPUTexture;
   private readonly materialTexture: GPUTexture;
   private readonly particleBuffer: GPUBuffer;
   private readonly readbackBuffer: GPUBuffer;
@@ -130,6 +131,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
 
   private frameCounter = 0;
   private readbackInFlight = false;
+  private syncAgain = false;
   private disposed = false;
 
   /** Scratch typed arrays for uniform writes, so stepping allocates nothing. */
@@ -180,12 +182,15 @@ export class WebGpuFieldEngine extends FieldEngineBase {
     this.temperatureTextures = [makeTemperature("temperatureA"), makeTemperature("temperatureB")];
     this.temperatureViews = [this.temperatureTextures[0].createView(), this.temperatureTextures[1].createView()];
 
-    this.velocityTexture = device.createTexture({
-      label: "velocity",
-      size,
-      format: "rg32float",
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
+    const makeVelocity = (label: string): GPUTexture =>
+      device.createTexture({
+        label,
+        size,
+        format: "rg32float",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+    this.velocityTexture = makeVelocity("velocity");
+    this.faceVelocityTexture = makeVelocity("faceVelocity");
 
     this.materialTexture = device.createTexture({
       label: "material",
@@ -364,7 +369,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
         ],
       });
 
-    this.advectBindGroups = [transportGroup(0, this.velocityTexture), transportGroup(1, this.velocityTexture)];
+    this.advectBindGroups = [transportGroup(0, this.faceVelocityTexture), transportGroup(1, this.faceVelocityTexture)];
     this.diffuseBindGroups = [transportGroup(0, this.materialTexture), transportGroup(1, this.materialTexture)];
 
     const brushGroup = (read: PingPongIndex): GPUBindGroup =>
@@ -436,12 +441,17 @@ export class WebGpuFieldEngine extends FieldEngineBase {
 
   private uploadVelocity(): void {
     const { gridWidth, gridHeight } = this.domain;
-    this.device.queue.writeTexture(
-      { texture: this.velocityTexture },
-      this.velocity,
-      { bytesPerRow: gridWidth * 8, rowsPerImage: gridHeight },
-      { width: gridWidth, height: gridHeight },
-    );
+    for (const [texture, data] of [
+      [this.velocityTexture, this.velocity],
+      [this.faceVelocityTexture, this.faceVelocity],
+    ] as const) {
+      this.device.queue.writeTexture(
+        { texture },
+        data,
+        { bytesPerRow: gridWidth * 8, rowsPerImage: gridHeight },
+        { width: gridWidth, height: gridHeight },
+      );
+    }
   }
 
   private uploadMaterial(): void {
@@ -524,7 +534,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
     }
 
     this.boundary = parameters.boundaryCondition;
-    const substep = this.computeSubstep(parameters.flowScale, parameters.diffusionScale, parameters.diffusionEnabled);
+    const { count, substep } = this.planSubsteps(parameters);
     this.currentSubstep = substep;
 
     const doAdvection = parameters.advectionEnabled && parameters.flowScale > 0 && this.maxSpeed > 0;
@@ -540,7 +550,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
     const groupsX = this.workgroupsX();
     const groupsY = this.workgroupsY();
 
-    for (let n = 0; n < parameters.substeps; n++) {
+    for (let n = 0; n < count; n++) {
       if (doAdvection) {
         pass.setPipeline(this.advectPipeline);
         pass.setBindGroup(0, this.advectBindGroups[this.current]);
@@ -556,7 +566,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
     }
     pass.end();
 
-    const advanced = substep * parameters.substeps;
+    const advanced = substep * count;
 
     if (doAdvection) {
       this.writeParticleParams(advanced, parameters.flowScale);
@@ -605,6 +615,15 @@ export class WebGpuFieldEngine extends FieldEngineBase {
     this.device.queue.writeBuffer(this.particleParamsBuffer, 0, this.particleParamsData);
   }
 
+  public syncReadouts(): void {
+    if (this.readbackInFlight) {
+      // The copy in flight may predate the latest change, so take another when it lands.
+      this.syncAgain = true;
+    } else {
+      this.requestReadback(true);
+    }
+  }
+
   // ── Readback ────────────────────────────────────────────────────────────────
 
   /**
@@ -614,7 +633,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
    * resolved, this frame simply skips it. The mirror going a few frames stale is
    * invisible in the UI, whereas blocking on `mapAsync` would not be.
    */
-  private requestReadback(): void {
+  private requestReadback(notify = false): void {
     if (this.readbackInFlight || this.disposed) {
       return;
     }
@@ -637,6 +656,9 @@ export class WebGpuFieldEngine extends FieldEngineBase {
         }
         this.temperatureMirror.set(new Float32Array(this.readbackBuffer.getMappedRange()));
         this.readbackBuffer.unmap();
+        if (notify && !this.syncAgain) {
+          this.onFieldRead?.();
+        }
       })
       .catch(() => {
         // The device was lost or the buffer was destroyed mid-flight; the mirror
@@ -644,6 +666,10 @@ export class WebGpuFieldEngine extends FieldEngineBase {
       })
       .finally(() => {
         this.readbackInFlight = false;
+        if (this.syncAgain) {
+          this.syncAgain = false;
+          this.requestReadback(true);
+        }
       });
   }
 
@@ -824,6 +850,7 @@ export class WebGpuFieldEngine extends FieldEngineBase {
       texture.destroy();
     }
     this.velocityTexture.destroy();
+    this.faceVelocityTexture.destroy();
     this.materialTexture.destroy();
     this.particleBuffer.destroy();
     this.readbackBuffer.destroy();

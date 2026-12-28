@@ -31,7 +31,8 @@
     "showProbe": "Probe",
     "showCrossSection": "Cross-section",
     "paintMaterial": "Paint",
-    "clearField": "Clear Field"
+    "clearField": "Clear Field",
+    "sameClock": "Same clock"
   },
   "materials": {
     "copper": "Copper",
@@ -74,7 +75,8 @@
     "title": "Along the cross-section",
     "distanceAxis": "Distance (mm)",
     "temperatureAxis": "T (°C)",
-    "showFlux": "Show flux"
+    "showFlux": "Show flux",
+    "peakFlux": "Peak flux: {{value}} W/m²"
   },
   "legend": {
     "title": "Temperature",
@@ -107,12 +109,14 @@
         "crossSectionStart": "Start of the cross-section line",
         "crossSectionEnd": "End of the cross-section line",
         "clearField": "Return the temperature field to its starting state without changing the other controls",
-        "fieldStatus": "Field engine status"
+        "fieldStatus": "Field engine status",
+        "sameClock": "When checked, every material runs on the same clock, so you can compare how fast heat spreads. When unchecked, each material runs as fast as it can.",
+        "probeReading": "The probe reads {{value}} degrees Celsius."
       },
       "responses": {
         "fieldCleared": "Temperature field reset to its starting state.",
-        "paintedHeat": "Heated the field at the paint cursor.",
-        "paintedCool": "Cooled the field at the paint cursor.",
+        "paintedHeat": "Heated the plate {{across}} percent across and {{down}} percent down. It is now {{temperature}} degrees Celsius there.",
+        "paintedCool": "Cooled the plate {{across}} percent across and {{down}} percent down. It is now {{temperature}} degrees Celsius there.",
         "paintedMaterialPattern": "Painted {{material}} at the paint cursor.",
         "layerShownPattern": "{{layer}} layer shown.",
         "layerHiddenPattern": "{{layer}} layer hidden."
@@ -133,12 +137,13 @@
       "screenSummary": {
         "playArea": "A plate of a chosen material, with its temperature shown as colour and the heat flux shown as arrows pointing from hot toward cold.",
         "controlArea": "Controls choose the material, set the behaviour of the plate edges, select which layers are drawn, and place a cross-section line.",
-        "interactionHint": "Paint a hot spot, then watch the arrows and see how much faster heat spreads through copper than through glass."
+        "interactionHint": "Paint a hot spot, then change the material: on the same clock, heat spreads much faster through copper than through glass. Turn off the same clock to speed up the slow materials."
       },
       "currentDetails": "The plate ranges from {{min}} to {{max}} degrees Celsius.",
       "controls": {
         "crossSection": "Show a line across the plate and graph the temperature along it"
-      }
+      },
+      "crossSectionDescription": "Along the {{length}} millimeter line, the temperature runs from {{min}} to {{max}} degrees Celsius and the largest heat flux is {{flux}} watts per square meter."
     },
     "convection": {
       "screenSummary": {
@@ -175,7 +180,7 @@
   "preferences": {
     "title": "Simulation",
     "resolution": "Grid Resolution",
-    "resolutionHelp": "Finer grids resolve more structure and need more GPU work. Takes effect after the page is reloaded.",
+    "resolutionHelp": "Finer grids resolve more structure and need more GPU work. On the two largest, heat spreads much more slowly on screen. Your choice is remembered and takes effect after the page is reloaded.",
     "resolutionClassroom": "128 × 128 (classroom)",
     "resolutionHigh": "512 × 512 (high)",
     "resolutionLarge": "1024 × 1024 (large)",

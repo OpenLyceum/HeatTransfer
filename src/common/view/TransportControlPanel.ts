@@ -48,6 +48,9 @@ export class TransportControlPanel extends HeatTransferPanel {
   /** 0 is pure diffusion, 1 is pure advection. Owned here because only this screen has it. */
   public readonly balanceProperty: NumberProperty;
 
+  /** Sets both physical multipliers from the slider. */
+  private readonly applyBalance: () => void;
+
   public constructor(model: FieldSimulationModel, providedOptions?: HeatTransferPanelOptions) {
     const strings = StringManager.getInstance();
     const controls = strings.getControlStrings();
@@ -108,14 +111,17 @@ export class TransportControlPanel extends HeatTransferPanel {
     this.controls = [balance.slider];
 
     // Drive both physical multipliers from the single balance value.
-    balanceProperty.link((balanceValue) => {
-      model.diffusionScaleProperty.value = 10 ** (-DECADES * balanceValue);
-      model.flowScaleProperty.value = 10 ** (DECADES * (balanceValue - 1));
-    });
+    this.applyBalance = () => {
+      model.diffusionScaleProperty.value = 10 ** (-DECADES * balanceProperty.value);
+      model.flowScaleProperty.value = 10 ** (DECADES * (balanceProperty.value - 1));
+    };
+    balanceProperty.link(this.applyBalance);
   }
 
+  /** Call after the model's reset, which returns both multipliers to 1 whatever the slider shows. */
   public reset(): void {
     this.balanceProperty.reset();
+    this.applyBalance();
   }
 }
 

@@ -168,8 +168,13 @@ export type TransportParameters = {
   flowScale: number;
   /** Behaviour at the domain edge. */
   boundaryCondition: BoundaryConditionId;
-  /** Number of stability-limited substeps to take this frame. */
+  /** Number of stability-limited substeps to take this frame; the most to take when `duration` is set. */
   substeps: number;
+  /**
+   * Simulated seconds to advance this frame, in as few stable substeps as that needs. Null takes
+   * `substeps` full stable steps, however long those are for the material.
+   */
+  duration: number | null;
 };
 
 // ── Visualization layers ──────────────────────────────────────────────────────

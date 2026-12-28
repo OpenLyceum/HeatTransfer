@@ -44,6 +44,7 @@ export class ConductionScreenView extends FieldScreenView {
       fieldAccessibleName: a11y.controls.fieldStringProperty,
       fieldAccessibleHelpText: a11y.controls.fieldHelpStringProperty,
       crossSectionEnabled: true,
+      sameClockEnabled: true,
     });
 
     const controls = strings.getControlStrings();
@@ -73,7 +74,7 @@ export class ConductionScreenView extends FieldScreenView {
       controls.showCrossSectionStringProperty,
       screenA11y.controls.crossSectionStringProperty,
     );
-    const showFluxCheckbox = themedCheckbox(model.field.heatFluxLayerProperty, graphStrings.showFluxStringProperty);
+    const showFluxCheckbox = themedCheckbox(model.field.fluxCurveVisibleProperty, graphStrings.showFluxStringProperty);
 
     const toolPanel = new HeatTransferPanel(
       new VBox({
@@ -94,7 +95,7 @@ export class ConductionScreenView extends FieldScreenView {
     const graph = new CrossSectionGraphNode(model.field, {
       width: CONTROL_AREA_WIDTH,
       height: GRAPH_HEIGHT,
-      showFluxProperty: model.field.heatFluxLayerProperty,
+      showFluxProperty: model.field.fluxCurveVisibleProperty,
       visibleProperty: model.field.crossSectionVisibleProperty,
     });
     this.wideArea.addChild(graph);
@@ -108,8 +109,5 @@ export class ConductionScreenView extends FieldScreenView {
       showFluxCheckbox,
     ];
     this.finishLayout(screenControls);
-
-    // The cross-section starts visible: this screen is largely about it.
-    model.field.crossSectionVisibleProperty.value = true;
   }
 }

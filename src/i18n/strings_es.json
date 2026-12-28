@@ -31,7 +31,8 @@
     "showProbe": "Sonda",
     "showCrossSection": "Sección transversal",
     "paintMaterial": "Pintar",
-    "clearField": "Limpiar campo"
+    "clearField": "Limpiar campo",
+    "sameClock": "Mismo reloj"
   },
   "materials": {
     "copper": "Cobre",
@@ -74,7 +75,8 @@
     "title": "A lo largo de la sección",
     "distanceAxis": "Distancia (mm)",
     "temperatureAxis": "T (°C)",
-    "showFlux": "Mostrar flujo"
+    "showFlux": "Mostrar flujo",
+    "peakFlux": "Flujo máximo: {{value}} W/m²"
   },
   "legend": {
     "title": "Temperatura",
@@ -107,12 +109,14 @@
         "crossSectionStart": "Inicio de la línea de sección transversal",
         "crossSectionEnd": "Final de la línea de sección transversal",
         "clearField": "Devuelve el campo de temperatura a su estado inicial sin cambiar los demás controles",
-        "fieldStatus": "Estado del motor de campos"
+        "fieldStatus": "Estado del motor de campos",
+        "sameClock": "Si está activado, todos los materiales usan el mismo reloj y se puede comparar la rapidez con que se propaga el calor. Si no, cada material avanza tan rápido como puede.",
+        "probeReading": "La sonda marca {{value}} grados Celsius."
       },
       "responses": {
         "fieldCleared": "Campo de temperatura restablecido a su estado inicial.",
-        "paintedHeat": "Campo calentado en el cursor de pintado.",
-        "paintedCool": "Campo enfriado en el cursor de pintado.",
+        "paintedHeat": "Placa calentada al {{across}} por ciento desde la izquierda y al {{down}} por ciento desde arriba. Ahora está a {{temperature}} grados Celsius en ese punto.",
+        "paintedCool": "Placa enfriada al {{across}} por ciento desde la izquierda y al {{down}} por ciento desde arriba. Ahora está a {{temperature}} grados Celsius en ese punto.",
         "paintedMaterialPattern": "Se pintó {{material}} en el cursor de pintado.",
         "layerShownPattern": "Capa {{layer}} mostrada.",
         "layerHiddenPattern": "Capa {{layer}} oculta."
@@ -133,12 +137,13 @@
       "screenSummary": {
         "playArea": "Una placa de un material elegido, con su temperatura en color y el flujo de calor en flechas que apuntan de lo caliente hacia lo frío.",
         "controlArea": "Los controles eligen el material, fijan el comportamiento de los bordes, seleccionan las capas dibujadas y colocan una línea de sección transversal.",
-        "interactionHint": "Pinta un punto caliente y observa las flechas: el calor se extiende mucho más rápido por el cobre que por el vidrio."
+        "interactionHint": "Pinta un punto caliente y cambia el material: con el mismo reloj, el calor se propaga mucho más rápido en el cobre que en el vidrio. Desactiva el mismo reloj para acelerar los materiales lentos."
       },
       "currentDetails": "La placa va de {{min}} a {{max}} grados Celsius.",
       "controls": {
         "crossSection": "Muestra una línea que cruza la placa y representa la temperatura a lo largo de ella"
-      }
+      },
+      "crossSectionDescription": "A lo largo de la línea de {{length}} milímetros, la temperatura va de {{min}} a {{max}} grados Celsius y el mayor flujo de calor es de {{flux}} vatios por metro cuadrado."
     },
     "convection": {
       "screenSummary": {
@@ -175,7 +180,7 @@
   "preferences": {
     "title": "Simulación",
     "resolution": "Resolución de la malla",
-    "resolutionHelp": "Las mallas más finas resuelven más estructura y exigen más trabajo a la GPU. Se aplica al recargar la página.",
+    "resolutionHelp": "Las mallas más finas muestran más detalle y exigen más a la GPU. En las dos mayores, el calor se propaga mucho más despacio en pantalla. La elección se guarda y se aplica al recargar la página.",
     "resolutionClassroom": "128 × 128 (aula)",
     "resolutionHigh": "512 × 512 (alta)",
     "resolutionLarge": "1024 × 1024 (grande)",

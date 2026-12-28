@@ -60,14 +60,14 @@ export class CpuFieldEngine extends FieldEngineBase {
     this.boundary = parameters.boundaryCondition;
     this.lastFlowScale = parameters.flowScale;
 
-    const substep = this.computeSubstep(parameters.flowScale, parameters.diffusionScale, parameters.diffusionEnabled);
+    const { count, substep } = this.planSubsteps(parameters);
     this.currentSubstep = substep;
 
     const doAdvection = parameters.advectionEnabled && parameters.flowScale > 0 && this.maxSpeed > 0;
     const doDiffusion = parameters.diffusionEnabled && parameters.diffusionScale > 0;
 
     let advanced = 0;
-    for (let n = 0; n < parameters.substeps; n++) {
+    for (let n = 0; n < count; n++) {
       // Operator splitting: transport first, then diffuse the transported field.
       let current = this.temperatureMirror;
 
@@ -75,7 +75,7 @@ export class CpuFieldEngine extends FieldEngineBase {
         advectStep(
           current,
           this.scratch,
-          this.velocity,
+          this.faceVelocity,
           this.geometry,
           this.boundary,
           AMBIENT_TEMPERATURE_K,
@@ -139,6 +139,11 @@ export class CpuFieldEngine extends FieldEngineBase {
       cache.volumetricHeatCapacity[index] = this.material.volumetricHeatCapacity[index] ?? 1;
     }
     return cache;
+  }
+
+  public syncReadouts(): void {
+    // The mirror is the field here, so it is always current.
+    this.onFieldRead?.();
   }
 
   // ── Drawing ─────────────────────────────────────────────────────────────────

@@ -41,6 +41,7 @@ function createAndDisposeFieldEngine(): WeakRef<object> {
     flowScale: 1,
     boundaryCondition: BoundaryCondition.INSULATED,
     substeps: 4,
+    duration: null,
   });
   const ref = new WeakRef<object>(engine);
   engine.dispose();

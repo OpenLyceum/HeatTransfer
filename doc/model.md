@@ -111,19 +111,24 @@ harmonic mean gives roughly twice foam's rate, which is the physical answer. The
 `blocks heat with a strip of insulator` test in `tests/common/field/kernels.test.ts`
 pins this down.
 
-### Advection — semi-Lagrangian
+### Advection — conservative face fluxes
 
-Each cell traces its parcel backward along the velocity field and bilinearly
-samples the incoming field there:
+The heat a flow carries out of one cell through a face enters the neighbouring cell:
 
 ```
-T_new(x) = T_old(x − v dt)
+T_ij ← T_ij − (G_E − G_W) − (G_S − G_N),     G = c T_face,   c = v_face dt / dx
 ```
 
-Unconditionally stable, so the time step is never limited by the flow, at the
-cost of some numerical diffusion. That trade is right for a teaching simulation:
-the alternative (an upwind or flux-limited scheme) buys sharpness at the price of
-a step size that collapses when a student drags the speed slider up.
+`T_face` is the upwind cell's value plus a second-order correction with a van Leer limiter, so edges
+stay fairly sharp and no new hot or cold spots appear. The velocity through each face comes from
+differences of the flow's stream function between the cell's corners, which makes the net flow into
+every cell exactly zero. Together these conserve the plate's heat in every flow, up to rounding.
+
+An earlier version traced parcels backward and sampled the field there. That lost heat steadily in the
+vortex (94 % in five seconds for wood) and gained it in the plume.
+
+Some numerical diffusion remains near sharp edges, so at the largest Péclet numbers a spot still
+spreads a little faster than its material alone would allow.
 
 Advection and diffusion are applied by operator splitting, in that order, within
 each substep.
@@ -132,13 +137,12 @@ each substep.
 
 | Condition | Meaning | Energy |
 |---|---|---|
-| Insulated | Zero normal gradient (adiabatic). Outward face conductivities are forced to zero. | Conserved exactly |
+| Insulated | Zero normal gradient (adiabatic). No heat crosses the edge, by conduction or flow. | Conserved |
 | Fixed | Edges held at ambient (Dirichlet). | Leaks to the surroundings |
-| Periodic | The domain wraps. | Conserved exactly |
+| Periodic | The domain wraps. | Conserved |
 
-Screens with a flow default to **periodic**, because with insulated edges a
-uniform stream carries every warm parcel off the downstream side within a few
-seconds of simulated time and leaves a blank plate. Periodic edges make the flow a
+Screens with a flow use **periodic** edges, because with insulated edges a uniform
+stream would pile every warm parcel up against the downstream side. Periodic edges make the flow a
 steady recirculation, so a painted spot keeps travelling.
 
 ## 5. The time step
@@ -153,12 +157,12 @@ The explicit five-point Laplacian is stable while
 ```
 
 and the simulation always integrates at **40% of that limit**, with a further cap
-from the advective Courant number `|v| dt / dx ≤ 1`. It does *not* pick a step to
+from the advective Courant number `|v| dt / dx ≤ ½`. It does *not* pick a step to
 match wall-clock time. Instead, each frame takes a fixed budget of substeps
 (8 at normal speed, scaled by the frame's actual length).
 
-The consequence is that **simulated seconds per real second depend on the
-material**. Glass permits a step ~250× larger than copper's, so a screen showing
+The consequence, unless **Same clock** is on (below), is that **simulated seconds per
+real second depend on the material**. Glass permits a step ~250× larger than copper's, so a screen showing
 glass advances ~250× more simulated time per frame. Both run at the same rate in
 *diffusion times* — the dimensionless `Fo = αt/L²` that actually governs what the
 field looks like — which is why copper and glass produce the same *sequence* of
@@ -169,11 +173,21 @@ reports it rather than hiding it. The alternative — fixing simulated seconds p
 real second — would mean either an unstable scheme or a glass plate on which
 nothing visibly happens for ten minutes.
 
+### Same clock
+
+The Conduction screen opens with **Same clock** on. Each second on screen then covers the same simulated
+time for every material: about a quarter of a second, which is copper's own largest stable rate on the
+128 × 128 grid. Heat visibly spreads fast in copper, slowly in steel, and hardly at all in glass or
+wood, which is the comparison the screen asks for. Slower materials simply take fewer or shorter
+steps. Turn it off to let each material run at its own rate.
+
 ### Cost
 
-Substeps per frame is constant, so the per-frame cost is `O(N²)` in the grid
-size and independent of the material. A 2048 × 2048 grid is 256× the work of the
-classroom 128 × 128 grid, which is exactly why the field lives on the GPU.
+Finer grids need shorter steps: the stable step shrinks with the square of the cell size. Extra
+substeps make up for it as far as a budget of 2²⁴ cell updates per frame allows. Compared with
+128 × 128, heat spreads on screen at half the rate at 512 × 512, 1/32 at 1024 × 1024 and 1/256 at
+2048 × 2048. Even so, one step on the largest grid is 256× the work of one on the classroom grid,
+which is why the field lives on the GPU.
 
 ## 6. Velocity fields
 
@@ -209,8 +223,8 @@ opposite directions on a logarithmic scale, and reports
 Pe = U L / α
 ```
 
-where `L` is the plate width, `U` the peak flow speed, and `α` the area-weighted
-mean diffusivity. Below `Pe ≈ 1` the field is shaped by conduction; above
+where `L` is the plate width, `U` the peak flow speed, and `α` the plate material's
+diffusivity times the diffusion control. Below `Pe ≈ 1` the field is shaped by conduction; above
 `Pe ≈ 100` by the flow; in between both matter. The readout names the regime as
 well as printing the number.
 
@@ -266,5 +280,5 @@ reasonably go:
   Fourier numbers, and room-temperature material properties.
 - S. V. Patankar, *Numerical Heat Transfer and Fluid Flow* (Hemisphere, 1980) — conservative
   finite-volume diffusion with harmonic-mean interface conductivity.
-- J. Stam, "Stable Fluids," *SIGGRAPH '99*, 121–128 (1999) — unconditionally stable semi-Lagrangian
-  advection.
+- R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems* (Cambridge, 2002) — flux-limited
+  conservative advection.

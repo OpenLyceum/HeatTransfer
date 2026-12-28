@@ -21,6 +21,7 @@ import { Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Circle, DragListener, KeyboardDragListener, Node, type NodeOptions, Path, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
+import { Utterance } from "scenerystack/utterance-queue";
 import HeatTransferColors from "../../HeatTransferColors.js";
 import { LABEL_FONT_SIZE } from "../../HeatTransferConstants.js";
 import HeatTransferNamespace from "../../HeatTransferNamespace.js";
@@ -50,6 +51,11 @@ export class ProbeNode extends Node {
     const readoutText = new PatternStringProperty(strings.getReadoutStrings().celsiusStringProperty, {
       value: new DerivedProperty([model.probeTemperatureProperty], (kelvin) => formatCelsius(kelvin)),
     });
+
+    const spokenReadingProperty = new PatternStringProperty(a11y.controls.probeReadingStringProperty, {
+      value: new DerivedProperty([model.probeTemperatureProperty], (kelvin) => formatCelsius(kelvin)),
+    });
+    const readingUtterance = new Utterance();
 
     const label = new Text(readoutText, {
       font: new PhetFont({ size: LABEL_FONT_SIZE, weight: "bold" }),
@@ -101,11 +107,17 @@ export class ProbeNode extends Node {
       );
     };
 
+    const announceReading = () => {
+      readingUtterance.alert = spokenReadingProperty.value;
+      this.addAccessibleContextResponse(readingUtterance);
+    };
+
     this.addInputListener(
       new DragListener({
         drag: (event) => {
           moveTo(fieldNode.globalToLocalPoint(event.pointer.point));
         },
+        end: announceReading,
       }),
     );
 
@@ -113,6 +125,7 @@ export class ProbeNode extends Node {
       new KeyboardDragListener({
         dragSpeed: 300,
         shiftDragSpeed: 80,
+        end: announceReading,
         drag: (_event, listener) => {
           const delta = listener.modelDelta;
           const current = model.probePositionProperty.value;
@@ -130,6 +143,7 @@ export class ProbeNode extends Node {
       focusable: true,
       accessibleName: a11y.controls.probeStringProperty,
       accessibleHelpText: a11y.controls.probeHelpStringProperty,
+      accessibleParagraph: spokenReadingProperty,
       ...providedOptions,
     });
 

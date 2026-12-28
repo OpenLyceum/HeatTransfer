@@ -40,12 +40,22 @@ export function formatConductivity(conductivity: number): string {
 
 /** Thermal diffusivity in m^2/s, always in scientific notation with two figures. */
 export function formatDiffusivity(diffusivity: number): string {
-  if (diffusivity <= 0) {
+  return formatScientific(diffusivity);
+}
+
+/** A positive number as "m × 10ⁿ" with two figures; anything else reads "0". */
+function formatScientific(value: number): string {
+  if (value <= 0) {
     return "0";
   }
-  const exponent = Math.floor(Math.log10(diffusivity));
-  const mantissa = diffusivity / 10 ** exponent;
+  const exponent = Math.floor(Math.log10(value));
+  const mantissa = value / 10 ** exponent;
   return `${StringUtils.toFixedLTR(mantissa, 1)} × 10${superscript(exponent)}`;
+}
+
+/** Heat flux in W/m^2, always in scientific notation with two figures. */
+export function formatFlux(flux: number): string {
+  return formatScientific(flux);
 }
 
 /** Speed in millimetres per second, since the flow speeds here are a few mm/s. */

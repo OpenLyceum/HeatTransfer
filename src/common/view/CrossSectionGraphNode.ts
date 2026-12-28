@@ -1,4 +1,4 @@
-import { roundSymmetric } from "scenerystack/dot";
+import { roundSymmetric, toFixed } from "scenerystack/dot";
 import { CROSS_SECTION_GRAPH_NODE_SETTINGS } from "../../HeatTransferConstants.js";
 /**
  * CrossSectionGraphNode.ts
@@ -14,7 +14,7 @@ import { CROSS_SECTION_GRAPH_NODE_SETTINGS } from "../../HeatTransferConstants.j
  * its magnitude changes by decades with the material.
  */
 
-import type { TReadOnlyProperty } from "scenerystack/axon";
+import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Shape } from "scenerystack/kite";
 import { Node, type NodeOptions, Path, Rectangle, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
@@ -30,6 +30,7 @@ import { StringManager } from "../../i18n/StringManager.js";
 import type { CrossSectionSample } from "../field/FieldTypes.js";
 import type { FieldSimulationModel } from "../model/FieldSimulationModel.js";
 import { panelReadout } from "./ControlFactory.js";
+import { formatCelsiusRounded, formatFlux } from "./formatters.js";
 
 /** Padding inside the plot frame, in view coordinates. */
 const PLOT_MARGIN = {
@@ -41,6 +42,13 @@ const PLOT_MARGIN = {
 
 /** Number of horizontal gridlines. */
 const GRIDLINE_COUNT: number = CROSS_SECTION_GRAPH_NODE_SETTINGS.GRIDLINE_COUNT;
+
+const MILLIMETRES_PER_METRE = 1000;
+
+/** The largest heat flux along the line, W/m^2, ignoring direction. */
+function peakFlux(samples: readonly CrossSectionSample[]): number {
+  return samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample.flux)), 0);
+}
 
 export type CrossSectionGraphNodeOptions = NodeOptions & {
   width: number;
@@ -148,7 +156,54 @@ export class CrossSectionGraphNode extends Node {
 
     // ── Data ──────────────────────────────────────────────────────────────────
 
+    // Distance ticks at both ends of the line, in millimetres; the axis label sits between them.
+    const lengthProperty = new DerivedProperty(
+      [model.crossSectionSamplesProperty],
+      (samples) => (samples[samples.length - 1]?.distance ?? 0) * MILLIMETRES_PER_METRE,
+    );
+    for (const fraction of [0, 1]) {
+      const tick = new Text(new DerivedProperty([lengthProperty], (length) => toFixed(length * fraction, 0)), {
+        font: new PhetFont(SMALL_FONT_SIZE - 1),
+        fill: HeatTransferColors.graphAxisColorProperty,
+      });
+      tick.boundsProperty.link(() => {
+        tick.centerX = this.plotWidth * fraction;
+        tick.top = this.plotHeight + CROSS_SECTION_GRAPH_NODE_SETTINGS.CONSTRUCTOR_TOP_OFFSET;
+      });
+      plot.addChild(tick);
+    }
+
+    // The flux curve rescales to its own peak, so say what that peak is.
     const showFluxProperty = providedOptions.showFluxProperty;
+    const peakFluxStringProperty = new PatternStringProperty(graph.peakFluxStringProperty, {
+      value: new DerivedProperty([model.crossSectionSamplesProperty], (samples) => formatFlux(peakFlux(samples))),
+    });
+    const peakFluxLabel = new Text(peakFluxStringProperty, {
+      font: new PhetFont(SMALL_FONT_SIZE),
+      fill: HeatTransferColors.fluxCurveColorProperty,
+      maxWidth: width / 2,
+      ...(showFluxProperty && { visibleProperty: showFluxProperty }),
+    });
+    peakFluxLabel.boundsProperty.link(() => {
+      peakFluxLabel.right = width - PLOT_MARGIN.right;
+      peakFluxLabel.bottom = CROSS_SECTION_GRAPH_NODE_SETTINGS.TITLE_BOTTOM;
+    });
+    this.addChild(peakFluxLabel);
+
+    this.accessibleParagraph = new PatternStringProperty(
+      strings.getConductionA11yStrings().crossSectionDescriptionStringProperty,
+      {
+        length: new DerivedProperty([lengthProperty], (length) => toFixed(length, 0)),
+        min: new DerivedProperty([model.crossSectionSamplesProperty], (samples) =>
+          formatCelsiusRounded(samples.reduce((low, sample) => Math.min(low, sample.temperature), MAX_TEMPERATURE_K)),
+        ),
+        max: new DerivedProperty([model.crossSectionSamplesProperty], (samples) =>
+          formatCelsiusRounded(samples.reduce((high, sample) => Math.max(high, sample.temperature), MIN_TEMPERATURE_K)),
+        ),
+        flux: new DerivedProperty([model.crossSectionSamplesProperty], (samples) => formatFlux(peakFlux(samples))),
+      },
+    );
+
     model.crossSectionSamplesProperty.link((samples) => {
       this.updateCurves(samples, showFluxProperty?.value ?? false);
     });
@@ -191,10 +246,7 @@ export class CrossSectionGraphNode extends Node {
 
     // Flux: autoscaled and centred, so zero flux sits on the middle gridline and
     // the sign of q is readable directly.
-    let peak = 0;
-    for (const sample of samples) {
-      peak = Math.max(peak, Math.abs(sample.flux));
-    }
+    const peak = peakFlux(samples);
     if (peak <= 0) {
       this.fluxCurve.shape = null;
       return;

@@ -96,11 +96,11 @@ export const DEFAULT_RESOLUTION: ResolutionPresetId = "classroom";
 export const DIFFUSION_CFL = 0.4;
 
 /**
- * Courant number for advection. Semi-Lagrangian backtracing is unconditionally
- * stable, but accuracy degrades once a parcel jumps more than a cell or two per
- * substep, so the substep is also capped by |v| dt / dx <= this.
+ * Courant number for advection: the substep is also capped by |v| dt / dx <= this. The conservative
+ * scheme is stable while the Courant numbers along x and y add up to at most 1, so 1/2 is safe for a
+ * flow in any direction.
  */
-export const ADVECTION_CFL = 1.0;
+export const ADVECTION_CFL = 0.5;
 
 /**
  * Diffusion substeps taken per animation frame at normal speed. The simulation
@@ -108,6 +108,12 @@ export const ADVECTION_CFL = 1.0;
  * target — is what sets how fast the field evolves on screen. See doc/model.md.
  */
 export const SUBSTEPS_PER_FRAME = 8;
+
+/**
+ * Most cells updated per frame when a fine grid takes extra substeps. The stable step shrinks with the
+ * square of the cell size, so without extra steps heat would spread 16 times slower on screen at 512 × 512.
+ */
+export const MAX_CELL_UPDATES_PER_FRAME = 2 ** 24;
 
 /** Multiplier applied to {@link SUBSTEPS_PER_FRAME} for TimeControlNode's slow speed. */
 export const SLOW_SPEED_FACTOR = 0.25;
@@ -384,6 +390,7 @@ export const FIELD_SCREEN_VIEW_SETTINGS = {
 
   /** Clear field button max width (px). */
   CLEAR_FIELD_BUTTON_MAX_WIDTH: 120,
+  SAME_CLOCK_LEFT_OFFSET: 24, // px
 } as const;
 
 /** Settings for common/view/FieldStatusNode.ts. */

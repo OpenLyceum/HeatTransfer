@@ -16,7 +16,7 @@ import {
   InitialCondition,
   TEMPERATURE_ONLY_LAYERS,
 } from "../../../src/common/field/FieldTypes.js";
-import { MATERIALS } from "../../../src/common/field/Materials.js";
+import { MATERIALS, type MaterialIdValue } from "../../../src/common/field/Materials.js";
 import {
   BrushMode,
   type FieldSimulationConfig,
@@ -233,6 +233,158 @@ describe("FieldSimulationModel", () => {
     // Heat diffuses outward but the peak stays put.
     expect(model.engine.sampleTemperature(0.25, 0.5)).toBeLessThan(painted);
     expect(model.engine.sampleTemperature(0.25, 0.5)).toBeGreaterThan(model.engine.sampleTemperature(0.6, 0.5));
+    model.dispose();
+  });
+});
+
+describe("conservation in a flow", () => {
+  it.each([FlowPreset.UNIFORM, FlowPreset.CHANNEL, FlowPreset.VORTEX, FlowPreset.PLUME])(
+    "keeps the plate's heat in a %s flow, with no new extremes",
+    (preset) => {
+      const model = new FieldSimulationModel(
+        makeConfig({
+          advectionEnabled: true,
+          boundaryCondition: BoundaryCondition.PERIODIC,
+          initialCondition: InitialCondition.HOT_SPOT,
+          initialFlowPreset: preset,
+          initialMaterialId: "wood",
+        }),
+      );
+      model.flowSpeedProperty.value = 0.01;
+      const before = model.engine.getStatistics();
+      for (let n = 0; n < 60; n++) {
+        model.step(1 / 60);
+      }
+      const after = model.engine.getStatistics();
+      const excess = (mean: number) => mean - AMBIENT_TEMPERATURE_K;
+      expect(excess(after.meanTemperature) / excess(before.meanTemperature)).toBeCloseTo(1, 3);
+      expect(after.maxTemperature).toBeLessThanOrEqual(before.maxTemperature + 0.1);
+      expect(after.minTemperature).toBeGreaterThanOrEqual(AMBIENT_TEMPERATURE_K - 0.1);
+      model.dispose();
+    },
+  );
+});
+
+describe("the same clock for every material", () => {
+  function run(materialId: MaterialIdValue, sameClock: boolean) {
+    const model = new FieldSimulationModel(
+      makeConfig({ initialCondition: InitialCondition.HOT_SPOT, initialMaterialId: materialId }),
+    );
+    model.sameClockProperty.value = sameClock;
+    for (let n = 0; n < 60; n++) {
+      model.step(1 / 60);
+    }
+    const result = { peak: model.engine.getStatistics().maxTemperature, time: model.elapsedTimeProperty.value };
+    model.dispose();
+    return result;
+  }
+
+  it("advances copper and glass by the same time, so copper cools far more", () => {
+    const copper = run("copper", true);
+    const glass = run("glass", true);
+    expect(glass.time).toBeCloseTo(copper.time, 6);
+    expect(glass.peak - copper.peak).toBeGreaterThan(20);
+  });
+
+  it("leaves copper, the fastest material, at its usual rate", () => {
+    expect(run("copper", true).time).toBeCloseTo(run("copper", false).time, 6);
+  });
+
+  it("gives slow materials a faster clock when off, so the pictures match", () => {
+    const copper = run("copper", false);
+    const glass = run("glass", false);
+    expect(glass.time).toBeGreaterThan(100 * copper.time);
+    expect(glass.peak).toBeCloseTo(copper.peak, 1);
+  });
+});
+
+describe("reset and painted materials", () => {
+  it("restores the configured material, brush and cross-section", () => {
+    const model = new FieldSimulationModel(
+      makeConfig({
+        initialMaterialId: "steel",
+        initialBrushMode: BrushMode.MATERIAL,
+        initiallyShowsCrossSection: true,
+        initiallySameClock: true,
+      }),
+    );
+    model.materialIdProperty.value = "wood";
+    model.brushModeProperty.value = BrushMode.COOL;
+    model.crossSectionVisibleProperty.value = false;
+    model.sameClockProperty.value = false;
+    model.reset();
+    expect(model.materialIdProperty.value).toBe("steel");
+    expect(model.brushModeProperty.value).toBe(BrushMode.MATERIAL);
+    expect(model.crossSectionVisibleProperty.value).toBe(true);
+    expect(model.sameClockProperty.value).toBe(true);
+    model.dispose();
+  });
+
+  it("removes painted material on reset even when no material Property changed", () => {
+    const model = new FieldSimulationModel(makeConfig({ initialBrushMode: BrushMode.MATERIAL }));
+    const conductivityAt = () => fluxPerGradient(model);
+    const plain = conductivityAt();
+    model.paintAt(0.5, 0.5);
+    expect(conductivityAt()).toBeLessThan(plain / 100);
+    model.anisotropyProperty.value = 1.5;
+    expect(conductivityAt()).toBeLessThan(plain / 100);
+    model.reset();
+    expect(conductivityAt()).toBeCloseTo(plain, 3);
+    model.dispose();
+  });
+
+  it("takes long steps again once the fastest material is painted over", () => {
+    const model = new FieldSimulationModel(
+      makeConfig({ initialMaterialId: "glass", initialBrushMode: BrushMode.MATERIAL }),
+    );
+    model.stepOnce();
+    const glassStep = model.engine.substepSize;
+    model.paintMaterialIdProperty.value = "copper";
+    model.paintAt(0.5, 0.5);
+    model.stepOnce();
+    expect(model.engine.substepSize).toBeLessThan(glassStep / 100);
+    model.paintMaterialIdProperty.value = "glass";
+    model.paintAt(0.5, 0.5);
+    model.stepOnce();
+    expect(model.engine.substepSize).toBeCloseTo(glassStep, 6);
+    model.dispose();
+  });
+
+  /** Conductivity at the plate's centre: the flux a hot patch beside it drives, per unit gradient. */
+  function fluxPerGradient(model: FieldSimulationModel): number {
+    model.engine.resetField(InitialCondition.GRADIENT);
+    const [sample] = model.engine.sampleCrossSection(0.5, 0.5, 0.6, 0.5, 2);
+    return sample ? Math.abs(sample.flux / sample.gradient) : 0;
+  }
+});
+
+describe("readouts while paused", () => {
+  it("follow painting, clearing and every single step", () => {
+    const model = new FieldSimulationModel(makeConfig({ initiallyPlaying: false, initiallyShowsCrossSection: true }));
+    const middle = () => model.crossSectionSamplesProperty.value[64]?.temperature ?? 0;
+    model.paintAt(0.5, 0.5);
+    expect(middle()).toBeGreaterThan(AMBIENT_TEMPERATURE_K + 10);
+    expect(model.maxTemperatureProperty.value).toBe(model.engine.getStatistics().maxTemperature);
+    const readings = [0, 1, 2].map(() => {
+      model.stepOnce();
+      return model.probeTemperatureProperty.value;
+    });
+    expect(new Set(readings).size).toBe(3);
+    model.clearField();
+    expect(middle()).toBeCloseTo(AMBIENT_TEMPERATURE_K, 3);
+    expect(model.elapsedTimeProperty.value).toBe(0);
+    model.dispose();
+  });
+});
+
+describe("Peclet number", () => {
+  it("follows the plate's material", () => {
+    const model = new FieldSimulationModel(
+      makeConfig({ advectionEnabled: true, initialFlowPreset: FlowPreset.UNIFORM }),
+    );
+    const copper = model.pecletNumberProperty.value;
+    model.materialIdProperty.value = "steel";
+    expect(model.pecletNumberProperty.value).toBeGreaterThan(20 * copper);
     model.dispose();
   });
 });

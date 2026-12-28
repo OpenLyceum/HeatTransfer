@@ -271,7 +271,7 @@ describe("diffuseStep", () => {
 });
 
 describe("advectStep", () => {
-  it("translates a blob downstream without changing its peak much", () => {
+  it("translates a blob downstream, conserving its heat", () => {
     const field = new Float32Array(GRID * GRID).fill(AMBIENT);
     // A smooth bump, so bilinear interpolation has something to interpolate.
     for (let j = 0; j < GRID; j++) {
@@ -302,6 +302,8 @@ describe("advectStep", () => {
     const peakIndex = current.indexOf(Math.max(...current));
     expect(peakIndex % GRID).toBe(12);
     expect(Math.floor(peakIndex / GRID)).toBe(12);
+    const excess = (values: Float32Array) => values.reduce((sum, value) => sum + value - AMBIENT, 0);
+    expect(excess(current) / excess(field)).toBeCloseTo(1, 3);
   });
 
   it("leaves the field alone when the velocity is zero", () => {

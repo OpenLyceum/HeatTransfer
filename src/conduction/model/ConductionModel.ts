@@ -37,6 +37,8 @@ export class ConductionModel implements TModel {
       resolution: preferences.resolutionProperty.value,
       displaySize: FIELD_VIEW_SIZE * CANVAS_SCALE,
       initiallyPlaying: true,
+      initiallyShowsCrossSection: true,
+      initiallySameClock: true,
     });
   }
 

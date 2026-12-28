@@ -9,7 +9,7 @@ import { HEAT_TRANSFER_PREFERENCES_NODE_SETTINGS } from "../HeatTransferConstant
  * the default profile and would be invisible.
  */
 
-import { Text, VBox } from "scenerystack/scenery";
+import { RichText, Text, VBox } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { AquaRadioButtonGroup, Checkbox } from "scenerystack/sun";
 import type { Tandem } from "scenerystack/tandem";
@@ -67,10 +67,10 @@ export class HeatTransferPreferencesNode extends VBox {
       },
     );
 
-    const resolutionHelp = new Text(preferenceStrings.resolutionHelpStringProperty, {
+    const resolutionHelp = new RichText(preferenceStrings.resolutionHelpStringProperty, {
       font: new PhetFont(HEAT_TRANSFER_PREFERENCES_NODE_SETTINGS.RESOLUTION_HELP_FONT_SIZE),
       fill: HeatTransferColors.controlSurfaceTextColorProperty,
-      maxWidth: HEAT_TRANSFER_PREFERENCES_NODE_SETTINGS.RESOLUTION_HELP_MAX_WIDTH,
+      lineWrap: HEAT_TRANSFER_PREFERENCES_NODE_SETTINGS.RESOLUTION_HELP_MAX_WIDTH,
     });
 
     const statusCheckbox = new Checkbox(

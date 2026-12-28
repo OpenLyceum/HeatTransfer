@@ -14,10 +14,27 @@
  */
 
 import { BooleanProperty, StringUnionProperty } from "scenerystack/axon";
+import { QueryStringMachine } from "scenerystack/query-string-machine";
 import type { Tandem } from "scenerystack/tandem";
 import { RESOLUTION_PRESET_ORDER, type ResolutionPresetId } from "../HeatTransferConstants.js";
 import HeatTransferNamespace from "../HeatTransferNamespace.js";
 import heatTransferQueryParameters from "./heatTransferQueryParameters.js";
+
+const RESOLUTION_STORAGE_KEY = "heat-transfer.resolution";
+
+/** The resolution from the URL if it names one, else the one chosen on an earlier visit, else the default. */
+function initialResolution(): ResolutionPresetId {
+  const fromUrl = heatTransferQueryParameters.resolution as ResolutionPresetId;
+  if (QueryStringMachine.containsKey("resolution")) {
+    return fromUrl;
+  }
+  try {
+    const stored = localStorage.getItem(RESOLUTION_STORAGE_KEY);
+    return RESOLUTION_PRESET_ORDER.find((preset) => preset === stored) ?? fromUrl;
+  } catch {
+    return fromUrl;
+  }
+}
 
 export class HeatTransferPreferencesModel {
   /**
@@ -34,13 +51,19 @@ export class HeatTransferPreferencesModel {
   public readonly showFieldStatusProperty: BooleanProperty;
 
   public constructor(tandem?: Tandem) {
-    this.resolutionProperty = new StringUnionProperty<ResolutionPresetId>(
-      heatTransferQueryParameters.resolution as ResolutionPresetId,
-      {
-        validValues: RESOLUTION_PRESET_ORDER,
-        ...(tandem && { tandem: tandem.createTandem("resolutionProperty") }),
-      },
-    );
+    this.resolutionProperty = new StringUnionProperty<ResolutionPresetId>(initialResolution(), {
+      validValues: RESOLUTION_PRESET_ORDER,
+      ...(tandem && { tandem: tandem.createTandem("resolutionProperty") }),
+    });
+
+    // Engines are built once per page load, so the choice has to outlive the reload that applies it.
+    this.resolutionProperty.lazyLink((resolution) => {
+      try {
+        localStorage.setItem(RESOLUTION_STORAGE_KEY, resolution);
+      } catch {
+        // Storage is unavailable (private browsing, blocked site data): the choice lasts for this page only.
+      }
+    });
 
     this.showFieldStatusProperty = new BooleanProperty(
       heatTransferQueryParameters.showFieldStatus,

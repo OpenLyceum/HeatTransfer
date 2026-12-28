@@ -25,7 +25,7 @@ import { FIELD_NODE_SETTINGS } from "../../HeatTransferConstants.js";
  */
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
-import { Vector2 } from "scenerystack/dot";
+import { roundSymmetric, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
 import {
@@ -44,6 +44,7 @@ import { FIELD_VIEW_SIZE } from "../../HeatTransferConstants.js";
 import HeatTransferNamespace from "../../HeatTransferNamespace.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { BrushMode, type FieldSimulationModel } from "../model/FieldSimulationModel.js";
+import { formatCelsiusRounded } from "./formatters.js";
 import HeatTransferHotkeyData from "./HeatTransferHotkeyData.js";
 
 /** Fraction of the field the keyboard cursor moves per arrow-key press. */
@@ -51,6 +52,9 @@ const KEYBOARD_STEP: number = FIELD_NODE_SETTINGS.KEYBOARD_STEP;
 
 /** Finer keyboard step, used while shift is held. */
 const KEYBOARD_FINE_STEP: number = FIELD_NODE_SETTINGS.KEYBOARD_FINE_STEP;
+
+/** Percent per unit of the unit square, for spoken positions. */
+const PERCENT = 100;
 
 export type FieldNodeOptions = NodeOptions & {
   /** Accessible name for the field itself. */
@@ -235,9 +239,9 @@ export class FieldNode extends Node {
       const responses = strings.getCommonA11yStrings().responses;
       const mode = this.model.brushModeProperty.value;
       if (mode === BrushMode.HEAT) {
-        this.paintUtterance.alert = responses.paintedHeatStringProperty.value;
+        this.paintUtterance.alert = this.describeStroke(responses.paintedHeatStringProperty.value);
       } else if (mode === BrushMode.COOL) {
-        this.paintUtterance.alert = responses.paintedCoolStringProperty.value;
+        this.paintUtterance.alert = this.describeStroke(responses.paintedCoolStringProperty.value);
       } else {
         const materialName = strings.getMaterialStrings()[`${this.model.paintMaterialIdProperty.value}StringProperty`];
         this.paintUtterance.alert = StringUtils.fillIn(responses.paintedMaterialPatternStringProperty.value, {
@@ -264,6 +268,16 @@ export class FieldNode extends Node {
       Math.min(1, Math.max(0, this.keyboardPosition.y + delta.y)),
     );
     this.updateKeyboardCursor();
+  }
+
+  /** Fills a stroke response with where the paint cursor is and how hot the plate now is there. */
+  private describeStroke(pattern: string): string {
+    const { x, y } = this.keyboardPosition;
+    return StringUtils.fillIn(pattern, {
+      across: roundSymmetric(x * PERCENT),
+      down: roundSymmetric(y * PERCENT),
+      temperature: formatCelsiusRounded(this.model.temperatureAt(x, y)),
+    });
   }
 
   private updateKeyboardCursor(): void {

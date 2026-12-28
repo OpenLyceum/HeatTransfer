@@ -28,7 +28,7 @@ import type { Color } from "scenerystack/scenery";
 import { Node, Rectangle, Text, VBox } from "scenerystack/scenery";
 import { PhetFont, ResetAllButton, TimeControlNode } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
-import { RectangularPushButton } from "scenerystack/sun";
+import { type Checkbox, RectangularPushButton } from "scenerystack/sun";
 import HeatTransferColors from "../../HeatTransferColors.js";
 import {
   CONTROL_COLUMN_LEFT,
@@ -56,6 +56,7 @@ import {
   TIME_CONTROL_SPEED_RADIO_OPTIONS,
 } from "../HeatTransferButtonOptions.js";
 import type { FieldSimulationModel } from "../model/FieldSimulationModel.js";
+import { themedCheckbox } from "./ControlFactory.js";
 import { CrossSectionToolNode } from "./CrossSectionToolNode.js";
 import { FieldNode } from "./FieldNode.js";
 import { FieldStatusNode } from "./FieldStatusNode.js";
@@ -73,6 +74,8 @@ export type FieldScreenViewOptions = ScreenViewOptions & {
   probeEnabled?: boolean;
   /** Whether the cross-section tool is created. */
   crossSectionEnabled?: boolean;
+  /** Whether the "same clock" checkbox is offered beside the clock controls. */
+  sameClockEnabled?: boolean;
   /** Whether the field-engine status line is shown, from Preferences. */
   showFieldStatusProperty: TReadOnlyProperty<boolean>;
 };
@@ -99,6 +102,7 @@ export abstract class FieldScreenView extends ScreenView {
   private readonly resetAllButton: ResetAllButton;
   private readonly clearFieldButton: RectangularPushButton;
   private readonly timeControlNode: TimeControlNode;
+  private readonly sameClockCheckbox: Checkbox | null;
 
   protected constructor(model: FieldSimulationModel, providedOptions: FieldScreenViewOptions) {
     super(providedOptions);
@@ -215,7 +219,7 @@ export abstract class FieldScreenView extends ScreenView {
       }),
       baseColor: HeatTransferColors.controlSurfaceColorProperty,
       listener: () => {
-        model.engine.resetField(model.config.initialCondition);
+        model.clearField();
         this.clearFieldButton.addAccessibleContextResponse(a11y.responses.fieldClearedStringProperty);
       },
       accessibleName: controls.clearFieldStringProperty,
@@ -224,6 +228,15 @@ export abstract class FieldScreenView extends ScreenView {
       centerY: this.timeControlNode.centerY,
     });
     this.addChild(this.clearFieldButton);
+
+    this.sameClockCheckbox = providedOptions.sameClockEnabled
+      ? themedCheckbox(model.sameClockProperty, controls.sameClockStringProperty, a11y.controls.sameClockStringProperty)
+      : null;
+    if (this.sameClockCheckbox) {
+      this.sameClockCheckbox.left = this.clearFieldButton.right + FIELD_SCREEN_VIEW_SETTINGS.SAME_CLOCK_LEFT_OFFSET;
+      this.sameClockCheckbox.centerY = this.timeControlNode.centerY;
+      this.addChild(this.sameClockCheckbox);
+    }
 
     this.resetAllButton = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,
@@ -265,6 +278,7 @@ export abstract class FieldScreenView extends ScreenView {
           ...tools,
           ...screenControls,
           this.timeControlNode,
+          ...(this.sameClockCheckbox ? [this.sameClockCheckbox] : []),
           this.clearFieldButton,
           this.resetAllButton,
         ],

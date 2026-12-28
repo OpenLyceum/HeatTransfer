@@ -35,12 +35,8 @@ export class ConvectionModel implements TModel {
       resolution: preferences.resolutionProperty.value,
       displaySize: FIELD_VIEW_SIZE * CANVAS_SCALE,
       initiallyPlaying: true,
+      initialMaterialId: "steel",
     });
-
-    // Steel rather than copper: a lower diffusivity lets advection win at
-    // achievable flow speeds, so the transport is visible instead of being
-    // smeared out by conduction before it can travel.
-    this.field.materialIdProperty.value = "steel";
   }
 
   public step(dt: number): void {
@@ -49,7 +45,6 @@ export class ConvectionModel implements TModel {
 
   public reset(): void {
     this.field.reset();
-    this.field.materialIdProperty.value = "steel";
   }
 
   public dispose(): void {

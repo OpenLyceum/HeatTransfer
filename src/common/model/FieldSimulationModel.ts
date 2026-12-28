@@ -13,15 +13,16 @@ import { FIELD_SIMULATION_SETTINGS } from "../../HeatTransferConstants.js";
  *
  * On stepping
  * ───────────
- * The engine always integrates at its stability-limited substep, so this model
+ * The engine integrates at its stability-limited substep, so by default this model
  * does not pass it a wall-clock dt. What it passes is a *substep budget*, scaled
  * by the frame's length and the speed control. The consequence is worth stating
  * plainly, because it is a real modelling decision and not an accident: a screen
  * showing copper advances far more simulated seconds per real second than one
  * showing glass, since glass's tiny diffusivity permits a much larger stable
  * step. Both run at the same rate in *diffusion times*, which is the quantity
- * that governs what the field actually looks like. The elapsed-time readout tells
- * the honest story. See doc/model.md.
+ * that governs what the field actually looks like. With `sameClockProperty` on (the
+ * Conduction screen's default) the model asks for a fixed simulated time instead, so
+ * materials can be compared by eye. See doc/model.md.
  */
 
 import { BooleanProperty, DerivedProperty, NumberProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
@@ -36,8 +37,10 @@ import {
   DEFAULT_BRUSH_RADIUS_FRACTION,
   DEFAULT_FLOW_SPEED,
   HOT_BRUSH_TEMPERATURE_K,
+  MAX_CELL_UPDATES_PER_FRAME,
   MAX_FRAME_DT,
   READBACK_FRAME_INTERVAL,
+  RESOLUTION_PRESETS,
   SLOW_SPEED_FACTOR,
   SUBSTEPS_PER_FRAME,
 } from "../../HeatTransferConstants.js";
@@ -52,8 +55,15 @@ import {
   type InitialConditionId,
   type LayerVisibility,
   type MaterialProperties,
+  thermalDiffusivity,
 } from "../field/FieldTypes.js";
-import { DEFAULT_MATERIAL_ID, MATERIALS, type MaterialIdValue, withAnisotropy } from "../field/Materials.js";
+import {
+  DEFAULT_MATERIAL_ID,
+  MATERIALS,
+  MAX_PRESET_DIFFUSIVITY,
+  type MaterialIdValue,
+  withAnisotropy,
+} from "../field/Materials.js";
 
 /** What a screen turns on. Everything not listed here is identical across screens. */
 export type FieldSimulationConfig = {
@@ -81,6 +91,14 @@ export type FieldSimulationConfig = {
   displaySize: number;
   /** Whether the screen starts running. */
   initiallyPlaying: boolean;
+  /** What the plate is made of on load and on Reset All. Defaults to copper. */
+  initialMaterialId?: MaterialIdValue;
+  /** What the brush deposits on load and on Reset All. Defaults to heat. */
+  initialBrushMode?: BrushModeId;
+  /** Whether the cross-section and its graph are shown on load and on Reset All. */
+  initiallyShowsCrossSection?: boolean;
+  /** Whether every material runs on the same clock on load and on Reset All (see `sameClockProperty`). */
+  initiallySameClock?: boolean;
 };
 
 /** What the heat brush is currently depositing. */
@@ -114,6 +132,16 @@ export class FieldSimulationModel implements TModel {
 
   /** Simulated seconds since the last reset. */
   public readonly elapsedTimeProperty: NumberProperty;
+
+  /**
+   * When true, each second on screen covers the same simulated time whatever the plate is made of, so
+   * heat visibly spreads faster in copper than in glass. When false, each material runs at its own
+   * largest stable step, which gives slow materials a much faster clock.
+   */
+  public readonly sameClockProperty: BooleanProperty;
+
+  /** Most substeps per frame at normal speed; larger on fine grids, whose stable step is shorter. */
+  private readonly substepsPerFrame: number;
 
   // ── Material ────────────────────────────────────────────────────────────────
 
@@ -169,6 +197,8 @@ export class FieldSimulationModel implements TModel {
   public readonly crossSectionStartProperty: Vector2Property;
   public readonly crossSectionEndProperty: Vector2Property;
   public readonly crossSectionVisibleProperty: BooleanProperty;
+  /** Whether the graph draws the heat-flux curve beside the temperature. */
+  public readonly fluxCurveVisibleProperty: BooleanProperty;
   public readonly crossSectionSamplesProperty: TReadOnlyProperty<CrossSectionSample[]>;
   private readonly _crossSectionSamplesProperty: Property<CrossSectionSample[]>;
 
@@ -198,11 +228,16 @@ export class FieldSimulationModel implements TModel {
     this.effectiveResolution = creation.effectiveResolution;
     this.resolutionReduced = creation.resolutionReduced;
 
+    const refinement = (this.effectiveResolution / RESOLUTION_PRESETS.classroom) ** 2;
+    const affordable = MAX_CELL_UPDATES_PER_FRAME / (SUBSTEPS_PER_FRAME * this.effectiveResolution ** 2);
+    this.substepsPerFrame = SUBSTEPS_PER_FRAME * Math.max(1, Math.min(refinement, affordable));
+
     this.isPlayingProperty = new BooleanProperty(config.initiallyPlaying);
     this.timeSpeedProperty = new Property<TimeSpeed>(TimeSpeed.NORMAL);
     this.elapsedTimeProperty = new NumberProperty(0, { units: "s" });
+    this.sameClockProperty = new BooleanProperty(config.initiallySameClock ?? false);
 
-    this.materialIdProperty = new Property<MaterialIdValue>(DEFAULT_MATERIAL_ID);
+    this.materialIdProperty = new Property<MaterialIdValue>(config.initialMaterialId ?? DEFAULT_MATERIAL_ID);
     this.anisotropyProperty = new NumberProperty(1);
     this.diffusionScaleProperty = new NumberProperty(1);
     this.boundaryConditionProperty = new Property<BoundaryConditionId>(config.boundaryCondition);
@@ -219,7 +254,7 @@ export class FieldSimulationModel implements TModel {
     this.gradientLayerProperty = new BooleanProperty(layers.gradient);
     this.materialLayerProperty = new BooleanProperty(layers.material);
 
-    this.brushModeProperty = new Property<BrushModeId>(BrushMode.HEAT);
+    this.brushModeProperty = new Property<BrushModeId>(config.initialBrushMode ?? BrushMode.HEAT);
     this.brushRadiusProperty = new NumberProperty(DEFAULT_BRUSH_RADIUS_FRACTION);
     this.paintMaterialIdProperty = new Property<MaterialIdValue>("insulator");
 
@@ -232,7 +267,8 @@ export class FieldSimulationModel implements TModel {
       new Vector2(FIELD_SIMULATION_SETTINGS.CROSS_SECTION_START_U, 0.5),
     );
     this.crossSectionEndProperty = new Vector2Property(new Vector2(FIELD_SIMULATION_SETTINGS.CROSS_SECTION_END_U, 0.5));
-    this.crossSectionVisibleProperty = new BooleanProperty(false);
+    this.crossSectionVisibleProperty = new BooleanProperty(config.initiallyShowsCrossSection ?? false);
+    this.fluxCurveVisibleProperty = new BooleanProperty(true);
     this._crossSectionSamplesProperty = new Property<CrossSectionSample[]>([]);
     this.crossSectionSamplesProperty = this._crossSectionSamplesProperty;
 
@@ -241,18 +277,20 @@ export class FieldSimulationModel implements TModel {
     this.maxTemperatureProperty = new NumberProperty(statistics.maxTemperature, { units: "K" });
     this.meanTemperatureProperty = new NumberProperty(statistics.meanTemperature, { units: "K" });
 
+    // Screens with a flow have a plate of one material, so its own diffusivity is the plate's.
     this.pecletNumberProperty = new DerivedProperty(
-      [this.flowSpeedProperty, this.flowScaleProperty, this.diffusionScaleProperty, this.flowPresetProperty],
-      (speed, flowScale, diffusionScale, preset) => {
-        if (preset === FlowPreset.NONE) {
-          return 0;
-        }
-        const diffusivity = this.engine.getMeanDiffusivity() * diffusionScale;
-        if (diffusivity <= 0) {
-          return Number.POSITIVE_INFINITY;
-        }
-        return (speed * flowScale * this.engine.domain.characteristicLength) / diffusivity;
-      },
+      [
+        this.flowSpeedProperty,
+        this.flowScaleProperty,
+        this.diffusionScaleProperty,
+        this.flowPresetProperty,
+        this.materialIdProperty,
+      ],
+      (speed, flowScale, diffusionScale, preset, materialId) =>
+        preset === FlowPreset.NONE
+          ? 0
+          : (speed * flowScale * this.engine.domain.characteristicLength) /
+            (thermalDiffusivity(MATERIALS[materialId]) * diffusionScale),
     );
 
     // ── Wire the Properties to the engine ─────────────────────────────────────
@@ -260,9 +298,13 @@ export class FieldSimulationModel implements TModel {
     this.materialIdProperty.link(() => {
       this.pushMaterial();
     });
-    this.anisotropyProperty.link(() => {
-      this.pushMaterial();
+    // Unlike a new plate material, a new ratio keeps whatever has been painted.
+    this.anisotropyProperty.lazyLink((ratio) => {
+      this.engine.setAnisotropy(ratio);
     });
+    this.engine.onFieldRead = () => {
+      this.refreshReadouts();
+    };
 
     const pushFlow = (): void => {
       this.engine.setFlow(this.flowPresetProperty.value, this.flowSpeedProperty.value);
@@ -332,7 +374,19 @@ export class FieldSimulationModel implements TModel {
       temperature: mode === BrushMode.HEAT ? HOT_BRUSH_TEMPERATURE_K : COOL_BRUSH_TEMPERATURE_K,
       strength: BRUSH_STRENGTH,
     });
-    this.refreshProbe();
+    this.refreshReadouts();
+  }
+
+  /** Returns the temperature field to how the screen opened, leaving every control alone. */
+  public clearField(): void {
+    this.engine.resetField(this.config.initialCondition);
+    this.elapsedTimeProperty.value = 0;
+    this.refreshReadouts();
+  }
+
+  /** Temperature at a point of the unit square, in kelvin. */
+  public temperatureAt(u: number, v: number): number {
+    return this.engine.sampleTemperature(u, v);
   }
 
   /** Re-reads the cross-section line from the engine. */
@@ -369,6 +423,8 @@ export class FieldSimulationModel implements TModel {
   /** Advances one frame's worth of simulation regardless of the play/pause state. */
   public stepOnce(): void {
     this.advance(FIELD_SIMULATION_SETTINGS.MANUAL_STEP_SECONDS);
+    // While playing, every few frames is often enough; a single step has to show its result.
+    this.engine.syncReadouts();
   }
 
   private advance(dt: number): void {
@@ -380,13 +436,13 @@ export class FieldSimulationModel implements TModel {
 
     // Scale the substep budget by how long the frame actually was, so the
     // simulation runs at the same rate on a 30 Hz display as on a 120 Hz one.
-    const budget = roundSymmetric(
-      SUBSTEPS_PER_FRAME * speedFactor * clamped * FIELD_SIMULATION_SETTINGS.REFERENCE_FRAME_RATE,
-    );
+    const budget = this.substepsPerFrame * speedFactor * clamped * FIELD_SIMULATION_SETTINGS.REFERENCE_FRAME_RATE;
     const substeps = Math.min(
-      Math.max(budget, 1),
-      SUBSTEPS_PER_FRAME * FIELD_SIMULATION_SETTINGS.MAX_BUDGET_MULTIPLIER,
+      Math.max(roundSymmetric(budget), 1),
+      this.substepsPerFrame * FIELD_SIMULATION_SETTINGS.MAX_BUDGET_MULTIPLIER,
     );
+    // The same clock for all is the fastest material's: no other needs more substeps to keep up with it.
+    const duration = this.sameClockProperty.value ? budget * this.engine.diffusionStep(MAX_PRESET_DIFFUSIVITY) : null;
 
     this.engine.step({
       advectionEnabled: this.config.advectionEnabled && this.flowPresetProperty.value !== FlowPreset.NONE,
@@ -395,6 +451,7 @@ export class FieldSimulationModel implements TModel {
       flowScale: this.flowScaleProperty.value,
       boundaryCondition: this.boundaryConditionProperty.value,
       substeps,
+      duration,
     });
 
     this.elapsedTimeProperty.value = this.engine.simulatedTime;
@@ -424,6 +481,7 @@ export class FieldSimulationModel implements TModel {
   public reset(): void {
     this.isPlayingProperty.reset();
     this.timeSpeedProperty.reset();
+    this.sameClockProperty.reset();
     this.materialIdProperty.reset();
     this.anisotropyProperty.reset();
     this.diffusionScaleProperty.reset();
@@ -447,9 +505,10 @@ export class FieldSimulationModel implements TModel {
     this.crossSectionStartProperty.reset();
     this.crossSectionEndProperty.reset();
     this.crossSectionVisibleProperty.reset();
+    this.fluxCurveVisibleProperty.reset();
 
-    // The material Property links above have already restored the homogeneous
-    // material, so reseeding the temperature is all that is left.
+    // The link on the material fires only if the material changed, and painted regions change no Property.
+    this.pushMaterial();
     this.engine.resetField(this.config.initialCondition);
     this.elapsedTimeProperty.reset();
     this.frameCounter = 0;
@@ -458,6 +517,7 @@ export class FieldSimulationModel implements TModel {
 
   public dispose(): void {
     this.pecletNumberProperty.dispose();
+    this.engine.onFieldRead = null;
     this.engine.dispose();
   }
 }

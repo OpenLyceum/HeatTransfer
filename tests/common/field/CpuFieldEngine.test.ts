@@ -35,6 +35,7 @@ const diffusionOnly: TransportParameters = {
   flowScale: 1,
   boundaryCondition: BoundaryCondition.INSULATED,
   substeps: 8,
+  duration: null,
 };
 
 /** The horizontal position of the warmest point along the middle row, in [0, 1]. */

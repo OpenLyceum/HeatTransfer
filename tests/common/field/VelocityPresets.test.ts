@@ -9,7 +9,11 @@
 
 import { describe, expect, it } from "vitest";
 import { FLOW_PRESET_ORDER, FlowPreset } from "../../../src/common/field/FieldTypes.js";
-import { evaluateFlowPreset, fillVelocityField } from "../../../src/common/field/VelocityPresets.js";
+import {
+  evaluateFlowPreset,
+  fillFaceVelocityField,
+  fillVelocityField,
+} from "../../../src/common/field/VelocityPresets.js";
 
 /** Central-difference divergence of a preset, in unit-square coordinates. */
 function divergenceAt(preset: (typeof FLOW_PRESET_ORDER)[number], u: number, v: number): number {
@@ -99,5 +103,33 @@ describe("fillVelocityField", () => {
     for (let index = 0; index < single.length; index++) {
       expect(double[index]).toBeCloseTo(2 * (single[index] ?? 0), 9);
     }
+  });
+});
+
+describe("fillFaceVelocityField", () => {
+  it("lets exactly as much into each cell as out of it, wrapping at the edges", () => {
+    const n = 32;
+    for (const preset of FLOW_PRESET_ORDER) {
+      const faces = new Float32Array(2 * n * n);
+      fillFaceVelocityField(faces, n, n, preset, 1);
+      const right = (i: number, j: number) => faces[2 * (j * n + ((i + n) % n))] ?? 0;
+      const bottom = (i: number, j: number) => faces[2 * (((j + n) % n) * n + i) + 1] ?? 0;
+      let worst = 0;
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < n; i++) {
+          worst = Math.max(worst, Math.abs(right(i, j) - right(i - 1, j) + bottom(i, j) - bottom(i, j - 1)));
+        }
+      }
+      expect(worst, preset).toBeLessThan(1e-5);
+    }
+  });
+
+  it("agrees with the cell-centred field", () => {
+    const n = 64;
+    const faces = new Float32Array(2 * n * n);
+    fillFaceVelocityField(faces, n, n, FlowPreset.VORTEX, 1);
+    // The right face of cell (40, 20) is centred at u = 41/64, v = 20.5/64.
+    const { vx } = evaluateFlowPreset(FlowPreset.VORTEX, 41 / n, 20.5 / n);
+    expect(faces[2 * (20 * n + 40)]).toBeCloseTo(vx, 2);
   });
 });

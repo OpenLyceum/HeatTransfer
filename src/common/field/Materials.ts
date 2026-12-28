@@ -21,7 +21,7 @@
  */
 
 import HeatTransferNamespace from "../../HeatTransferNamespace.js";
-import type { MaterialProperties } from "./FieldTypes.js";
+import { type MaterialProperties, maxDirectionalDiffusivity } from "./FieldTypes.js";
 
 const MaterialId = {
   COPPER: "copper",
@@ -65,6 +65,11 @@ export const MIN_PRESET_CONDUCTIVITY = MATERIALS.insulator.conductivity;
 
 /** Highest conductivity in the preset list, used to normalize the material tint. */
 export const MAX_PRESET_CONDUCTIVITY = MATERIALS.copper.conductivity;
+
+/** Diffusivity of the fastest preset, m^2/s: the "same clock" runs at its largest stable step. */
+export const MAX_PRESET_DIFFUSIVITY = Math.max(
+  ...Object.values(MATERIALS).map((material) => maxDirectionalDiffusivity(material)),
+);
 
 /** Returns a copy of a preset with its anisotropy ratio replaced. */
 export function withAnisotropy(material: MaterialProperties, anisotropy: number): MaterialProperties {

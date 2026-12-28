@@ -31,7 +31,8 @@
     "showProbe": "Sonde",
     "showCrossSection": "Coupe",
     "paintMaterial": "Peindre",
-    "clearField": "Effacer le champ"
+    "clearField": "Effacer le champ",
+    "sameClock": "Même horloge"
   },
   "materials": {
     "copper": "Cuivre",
@@ -74,7 +75,8 @@
     "title": "Le long de la coupe",
     "distanceAxis": "Distance (mm)",
     "temperatureAxis": "T (°C)",
-    "showFlux": "Afficher le flux"
+    "showFlux": "Afficher le flux",
+    "peakFlux": "Flux maximal : {{value}} W/m²"
   },
   "legend": {
     "title": "Température",
@@ -107,12 +109,14 @@
         "crossSectionStart": "Début de la ligne de coupe",
         "crossSectionEnd": "Fin de la ligne de coupe",
         "clearField": "Ramène le champ de température à son état initial sans modifier les autres commandes",
-        "fieldStatus": "État du moteur de champs"
+        "fieldStatus": "État du moteur de champs",
+        "sameClock": "Si la case est cochée, tous les matériaux suivent la même horloge et on peut comparer la vitesse de propagation de la chaleur. Sinon, chaque matériau avance aussi vite que possible.",
+        "probeReading": "La sonde indique {{value}} degrés Celsius."
       },
       "responses": {
         "fieldCleared": "Champ de température réinitialisé à son état initial.",
-        "paintedHeat": "Champ chauffé au curseur de peinture.",
-        "paintedCool": "Champ refroidi au curseur de peinture.",
+        "paintedHeat": "Plaque chauffée à {{across}} pour cent depuis la gauche et {{down}} pour cent depuis le haut. Elle est maintenant à {{temperature}} degrés Celsius à cet endroit.",
+        "paintedCool": "Plaque refroidie à {{across}} pour cent depuis la gauche et {{down}} pour cent depuis le haut. Elle est maintenant à {{temperature}} degrés Celsius à cet endroit.",
         "paintedMaterialPattern": "Matériau {{material}} peint au curseur de peinture.",
         "layerShownPattern": "Couche {{layer}} affichée.",
         "layerHiddenPattern": "Couche {{layer}} masquée."
@@ -133,12 +137,13 @@
       "screenSummary": {
         "playArea": "Une plaque d'un matériau choisi, sa température en couleur et le flux de chaleur en flèches allant du chaud vers le froid.",
         "controlArea": "Les commandes choisissent le matériau, fixent le comportement des bords, sélectionnent les couches dessinées et placent une ligne de coupe.",
-        "interactionHint": "Peignez un point chaud, puis regardez les flèches : la chaleur se propage bien plus vite dans le cuivre que dans le verre."
+        "interactionHint": "Peignez un point chaud, puis changez de matériau : avec la même horloge, la chaleur se propage bien plus vite dans le cuivre que dans le verre. Désactivez la même horloge pour accélérer les matériaux lents."
       },
       "currentDetails": "La plaque va de {{min}} à {{max}} degrés Celsius.",
       "controls": {
         "crossSection": "Affiche une ligne traversant la plaque et trace la température le long de celle-ci"
-      }
+      },
+      "crossSectionDescription": "Le long de la ligne de {{length}} millimètres, la température va de {{min}} à {{max}} degrés Celsius et le plus grand flux de chaleur est de {{flux}} watts par mètre carré."
     },
     "convection": {
       "screenSummary": {
@@ -175,7 +180,7 @@
   "preferences": {
     "title": "Simulation",
     "resolution": "Résolution de la grille",
-    "resolutionHelp": "Les grilles plus fines révèlent davantage de structure et sollicitent plus le GPU. L'effet s'applique après le rechargement de la page.",
+    "resolutionHelp": "Les grilles plus fines montrent plus de détails et sollicitent davantage le GPU. Sur les deux plus grandes, la chaleur se propage bien plus lentement à l’écran. Le choix est conservé et prend effet au rechargement de la page.",
     "resolutionClassroom": "128 × 128 (classe)",
     "resolutionHigh": "512 × 512 (élevée)",
     "resolutionLarge": "1024 × 1024 (grande)",

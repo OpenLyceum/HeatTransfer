@@ -37,6 +37,7 @@ displayed), and **Materials** (k, ρ, and c_p become fields too).
   live screen-reader summaries of the plate's current temperature range
 - English, Spanish, and French localization; default and projector colour profiles
 - Progressive Web App (installable, offline-capable)
+- **Same clock** on the Conduction screen runs every material on one clock, so copper and glass can be compared by eye
 
 ## Quick Start
 
